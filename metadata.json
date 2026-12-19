@@ -1,0 +1,6 @@
+{
+  "name": "ZION.CITY — Пульт контент-конвейера",
+  "description": "Центральный ПК-пульт управления ИИ-конвейером контента ZION.CITY: заголовки, промпты обложек, загрузка визуалов, адаптации RU/EN, посев и аналитика.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,106 @@
+export type NavSection = 'overview' | 'queue' | 'article' | 'platforms' | 'guide';
+
+export type ArticleStatus = 'Новая' | 'Ждёт обложку' | 'К публикации' | 'Опубликовано';
+
+export type ShieldIconType = 'padlock' | 'handshake' | 'family' | 'magnifying glass';
+
+export type PlatformLang = 'RU' | 'EN';
+export type PlatformMode = 'API' | 'Вручную';
+export type PlatformDeliveryStatus = 'Ожидает' | 'Опубликовано' | 'Ошибка';
+
+export interface PlatformConfig {
+  id: string;
+  name: string;
+  url: string;
+  lang: PlatformLang;
+  mode: PlatformMode;
+  format: string;
+  enabled: boolean;
+  apiConnected: boolean;
+}
+
+export interface UploadedCoverImage {
+  id: string;
+  name: string;
+  dataUrl: string;
+  isPrimary: boolean;
+  addedAt: string;
+}
+
+export interface CoverPrompts {
+  prompt_16_9: string;
+  prompt_1_1: string;
+  prompt_4_5: string;
+  prompt_text_free_16_9: string;
+}
+
+export interface PlatformAdaptation {
+  platformId: string;
+  text: string;
+  deliveryStatus: PlatformDeliveryStatus;
+  publishedAt?: string;
+}
+
+export interface SeoGeoData {
+  primaryQueryRu: string;
+  primaryQueryEn: string;
+  tldr: string;
+  faq: string;
+  altDescriptions: string;
+}
+
+export interface ComplianceChecks {
+  noSpam: boolean;
+  honestHeadline: boolean;
+  noPersonalData: boolean;
+  uniqueText: boolean;
+}
+
+export interface ArticleItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  topic: string;
+  thesis: string;
+  targetUrl: string;
+  status: ArticleStatus;
+  headline: string;
+  coverText: string;
+  shieldText: string;
+  shieldIcon: ShieldIconType;
+  masterArticleRu: string;
+  prompts: CoverPrompts;
+  images: UploadedCoverImage[];
+  adaptations: Record<string, PlatformAdaptation>;
+  seoGeo?: SeoGeoData;
+  complianceChecks?: ComplianceChecks;
+}
+
+export interface AgentPrompts {
+  author: string;
+  editorArtDirector: string;
+  adapterRuEn: string;
+}
+
+export interface DailySeedingStat {
+  date: string; // YYYY-MM-DD
+  label: string; // DD.MM
+  apiCount: number;
+  manualCount: number;
+}
+
+export interface ToastItem {
+  id: string;
+  type: 'success' | 'warning' | 'error' | 'info';
+  message: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+export interface PipelineState {
+  articles: ArticleItem[];
+  platforms: PlatformConfig[];
+  agentPrompts: AgentPrompts;
+  dailyHistory: DailySeedingStat[];
+  selectedArticleId: string;
+  monthlyBaselineArticles: number;
+}
