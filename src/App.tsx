@@ -199,7 +199,7 @@ export default function App() {
   const [webAppUrl, setWebAppUrl] = useState<string>(() => loadWebAppUrl());
   const [connectionStatus, setConnectionStatus] = useState<SheetConnectionStatus>('disconnected');
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
-  const [isUploadingCover, setIsUploadingCover] = useState(false);
+  const [uploadingImageIds, setUploadingImageIds] = useState<Record<string, boolean>>({});
   const [isPublishingApi, setIsPublishingApi] = useState(false);
 
   const fontScale = FONT_SCALES[fontStep] ?? 1;
@@ -392,12 +392,12 @@ export default function App() {
   );
 
   const uploadSingleCoverToDrive = useCallback(
-    async (articleId: string, image: UploadedCoverImage) => {
+    async (articleId: string, image: UploadedCoverImage, isPrimary: boolean) => {
       const targetUrl = webAppUrl.trim();
       if (!targetUrl || !isValidWebAppUrl(targetUrl)) return;
       if (!image.dataUrl.startsWith('data:')) return;
 
-      setIsUploadingCover(true);
+      setUploadingImageIds((prev) => ({ ...prev, [image.id]: true }));
       try {
         const { mimeType, base64Data } = stripDataUrlPrefix(image.dataUrl);
         const res = await uploadCoverToDrive(targetUrl, {
@@ -405,7 +405,7 @@ export default function App() {
           fileName: image.name,
           mimeType,
           base64Data,
-          isPrimary: true,
+          isPrimary,
         });
         if (!res.ok || !res.url) {
           throw new Error(res.error || 'Apps Script не вернул ссылку url на загруженный файл');
@@ -413,21 +413,33 @@ export default function App() {
         const driveUrl = res.url;
         updateArticle(articleId, (prev) => ({
           ...prev,
-          images: prev.images.map((img) =>
-            img.id === image.id ? { ...img, driveUrl, isPrimary: true } : { ...img, isPrimary: false }
-          ),
+          images: prev.images.map((img) => {
+            if (img.id === image.id) {
+              return { ...img, driveUrl, isPrimary: isPrimary ? true : img.isPrimary };
+            }
+            return isPrimary ? { ...img, isPrimary: false } : img;
+          }),
         }));
         setConnectionStatus('connected');
-        notify('success', 'Обложка сохранена на Google Диск и привязана к статье');
+        notify(
+          'success',
+          isPrimary
+            ? 'Обложка сохранена на Google Диск и привязана как главная'
+            : `«${image.name}» сохранена на Google Диск`
+        );
       } catch (err) {
         notify(
           'error',
           err instanceof Error
-            ? `Ошибка загрузки обложки на Google Диск: ${err.message}`
-            : 'Не удалось загрузить обложку на Google Диск'
+            ? `Ошибка загрузки «${image.name}» на Google Диск: ${err.message}`
+            : `Не удалось загрузить «${image.name}» на Google Диск`
         );
       } finally {
-        setIsUploadingCover(false);
+        setUploadingImageIds((prev) => {
+          const next = { ...prev };
+          delete next[image.id];
+          return next;
+        });
       }
     },
     [webAppUrl, updateArticle, notify]
@@ -443,7 +455,7 @@ export default function App() {
     }));
 
     if (chosen && webAppUrl.trim() && isValidWebAppUrl(webAppUrl) && chosen.dataUrl.startsWith('data:')) {
-      await uploadSingleCoverToDrive(articleId, chosen);
+      await uploadSingleCoverToDrive(articleId, chosen, true);
     } else {
       notify('info', 'Главная обложка обновлена');
     }
@@ -478,15 +490,15 @@ export default function App() {
 
     Promise.all(
       batch.map(
-        (file) =>
+        (file, idx) =>
           new Promise<UploadedCoverImage>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => {
               resolve({
-                id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                id: `img-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
                 name: file.name,
                 dataUrl: String(reader.result || ''),
-                isPrimary: false,
+                isPrimary: wasEmpty && idx === 0,
                 addedAt: new Date().toISOString(),
               });
             };
@@ -497,12 +509,10 @@ export default function App() {
     )
       .then((newImages) => {
         let transitioned = false;
-        let firstPrimary: UploadedCoverImage | null = null;
         updateArticle(articleId, (prev) => {
           const combined = [...prev.images, ...newImages].slice(0, 5);
           if (combined.length > 0 && !combined.some((img) => img.isPrimary)) {
             combined[0] = { ...combined[0], isPrimary: true };
-            firstPrimary = combined[0];
           }
           const shouldPromote =
             prev.images.length === 0 &&
@@ -523,9 +533,12 @@ export default function App() {
             : `Добавлено изображений: ${newImages.length}`
         );
 
-        if (wasEmpty && newImages.length > 0 && webAppUrl.trim() && isValidWebAppUrl(webAppUrl)) {
-          const toUpload = firstPrimary || { ...newImages[0], isPrimary: true };
-          void uploadSingleCoverToDrive(articleId, toUpload);
+        if (webAppUrl.trim() && isValidWebAppUrl(webAppUrl)) {
+          void (async () => {
+            for (const img of newImages) {
+              await uploadSingleCoverToDrive(articleId, img, img.isPrimary);
+            }
+          })();
         }
       })
       .catch(() => {
@@ -1316,7 +1329,8 @@ export default function App() {
                 isGeneratingNext={isGeneratingNext}
                 isAdaptingWithAi={isAdaptingWithAi}
                 isPublishingApi={isPublishingApi}
-                isUploadingCover={isUploadingCover}
+                uploadingImageIds={uploadingImageIds}
+                hasWebAppUrl={isValidWebAppUrl(webAppUrl)}
                 isSheetConnected={connectionStatus === 'connected' && Boolean(webAppUrl.trim())}
                 onSelectArticle={(id) =>
                   setState((prev) => ({ ...prev, selectedArticleId: id }))
