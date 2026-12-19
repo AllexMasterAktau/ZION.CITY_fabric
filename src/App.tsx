@@ -41,6 +41,18 @@ import {
   evaluateComplianceRisk,
   getResolvedComplianceChecks,
 } from './utils/checks';
+import {
+  fetchSheetArticles,
+  isValidWebAppUrl,
+  loadWebAppUrl,
+  normalizeSheetArticles,
+  saveWebAppUrl,
+  stripDataUrlPrefix,
+  triggerScriptGenerate,
+  triggerScriptPublish,
+  uploadCoverToDrive,
+} from './utils/appsScript';
+import type { SheetConnectionStatus } from './components/PlatformsAgentsView';
 
 const STORAGE_KEY = 'zion_city_pipeline_v1';
 const FONT_STEP_STORAGE_KEY = 'zion_city_font_step_v1';
@@ -182,7 +194,13 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isGeneratingIssue, setIsGeneratingIssue] = useState(false);
+  const [isGeneratingNext, setIsGeneratingNext] = useState(false);
   const [isAdaptingWithAi, setIsAdaptingWithAi] = useState(false);
+  const [webAppUrl, setWebAppUrl] = useState<string>(() => loadWebAppUrl());
+  const [connectionStatus, setConnectionStatus] = useState<SheetConnectionStatus>('disconnected');
+  const [isSyncingSheet, setIsSyncingSheet] = useState(false);
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
+  const [isPublishingApi, setIsPublishingApi] = useState(false);
 
   const fontScale = FONT_SCALES[fontStep] ?? 1;
 
@@ -221,6 +239,93 @@ export default function App() {
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const syncWithSheet = useCallback(
+    async (overrideUrl?: string, options?: { silentSuccess?: boolean }) => {
+      const targetUrl = (overrideUrl ?? webAppUrl).trim();
+      if (!targetUrl) {
+        setConnectionStatus('disconnected');
+        notify('warning', 'Укажите URL веб-приложения Apps Script (.../exec).');
+        return;
+      }
+      if (!isValidWebAppUrl(targetUrl)) {
+        setConnectionStatus('error');
+        notify('error', 'Некорректный URL. Ожидается ссылка вида https://script.google.com/.../exec');
+        return;
+      }
+
+      setIsSyncingSheet(true);
+      try {
+        const data = await fetchSheetArticles(targetUrl);
+        if (!data || !data.ok || !Array.isArray(data.articles)) {
+          throw new Error(
+            (data && typeof data.error === 'string' && data.error) ||
+              'Ответ Apps Script не содержит { ok: true, articles: [...] }'
+          );
+        }
+
+        setState((prev) => {
+          const normalized = normalizeSheetArticles(
+            data.articles as unknown[],
+            prev.platforms,
+            prev.articles
+          );
+          const nextSelectedId = normalized.some((a) => a.id === prev.selectedArticleId)
+            ? prev.selectedArticleId
+            : normalized[0]?.id || '';
+          return {
+            ...prev,
+            articles: normalized,
+            selectedArticleId: nextSelectedId,
+          };
+        });
+
+        setConnectionStatus('connected');
+        if (!options?.silentSuccess) {
+          notify('success', `Синхронизировано с Google Таблицей: ${data.articles.length} статей`);
+        }
+      } catch (err) {
+        setConnectionStatus('error');
+        notify(
+          'error',
+          err instanceof Error
+            ? `Ошибка синхронизации с таблицей: ${err.message}`
+            : 'Не удалось загрузить очередь из Google Таблицы'
+        );
+      } finally {
+        setIsSyncingSheet(false);
+      }
+    },
+    [webAppUrl, notify]
+  );
+
+  const handleSaveWebAppUrl = useCallback(
+    (nextUrl: string) => {
+      const clean = nextUrl.trim();
+      saveWebAppUrl(clean);
+      setWebAppUrl(clean);
+      if (!clean) {
+        setConnectionStatus('disconnected');
+        notify('info', 'URL Apps Script удалён. Включён локальный демо-режим.');
+        return;
+      }
+      if (!isValidWebAppUrl(clean)) {
+        setConnectionStatus('error');
+        notify('warning', 'Ссылка сохранена, но проверьте формат (нужен https://.../exec).');
+        return;
+      }
+      notify('success', 'URL веб-приложения Apps Script сохранён в браузере');
+    },
+    [notify]
+  );
+
+  useEffect(() => {
+    const initialUrl = loadWebAppUrl();
+    if (initialUrl && isValidWebAppUrl(initialUrl)) {
+      void syncWithSheet(initialUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -286,6 +391,64 @@ export default function App() {
     []
   );
 
+  const uploadSingleCoverToDrive = useCallback(
+    async (articleId: string, image: UploadedCoverImage) => {
+      const targetUrl = webAppUrl.trim();
+      if (!targetUrl || !isValidWebAppUrl(targetUrl)) return;
+      if (!image.dataUrl.startsWith('data:')) return;
+
+      setIsUploadingCover(true);
+      try {
+        const { mimeType, base64Data } = stripDataUrlPrefix(image.dataUrl);
+        const res = await uploadCoverToDrive(targetUrl, {
+          articleId,
+          fileName: image.name,
+          mimeType,
+          base64Data,
+          isPrimary: true,
+        });
+        if (!res.ok || !res.url) {
+          throw new Error(res.error || 'Apps Script не вернул ссылку url на загруженный файл');
+        }
+        const driveUrl = res.url;
+        updateArticle(articleId, (prev) => ({
+          ...prev,
+          images: prev.images.map((img) =>
+            img.id === image.id ? { ...img, driveUrl, isPrimary: true } : { ...img, isPrimary: false }
+          ),
+        }));
+        setConnectionStatus('connected');
+        notify('success', 'Обложка сохранена на Google Диск и привязана к статье');
+      } catch (err) {
+        notify(
+          'error',
+          err instanceof Error
+            ? `Ошибка загрузки обложки на Google Диск: ${err.message}`
+            : 'Не удалось загрузить обложку на Google Диск'
+        );
+      } finally {
+        setIsUploadingCover(false);
+      }
+    },
+    [webAppUrl, updateArticle, notify]
+  );
+
+  const handleSetPrimaryImage = async (articleId: string, imageId: string) => {
+    const article = state.articles.find((a) => a.id === articleId);
+    const chosen = article?.images.find((img) => img.id === imageId);
+
+    updateArticle(articleId, (prev) => ({
+      ...prev,
+      images: prev.images.map((img) => ({ ...img, isPrimary: img.id === imageId })),
+    }));
+
+    if (chosen && webAppUrl.trim() && isValidWebAppUrl(webAppUrl) && chosen.dataUrl.startsWith('data:')) {
+      await uploadSingleCoverToDrive(articleId, chosen);
+    } else {
+      notify('info', 'Главная обложка обновлена');
+    }
+  };
+
   const handleUploadImages = (articleId: string, files: File[]) => {
     const target = state.articles.find((a) => a.id === articleId);
     if (!target) return;
@@ -311,6 +474,8 @@ export default function App() {
       );
     }
 
+    const wasEmpty = target.images.length === 0;
+
     Promise.all(
       batch.map(
         (file) =>
@@ -332,10 +497,12 @@ export default function App() {
     )
       .then((newImages) => {
         let transitioned = false;
+        let firstPrimary: UploadedCoverImage | null = null;
         updateArticle(articleId, (prev) => {
           const combined = [...prev.images, ...newImages].slice(0, 5);
           if (combined.length > 0 && !combined.some((img) => img.isPrimary)) {
             combined[0] = { ...combined[0], isPrimary: true };
+            firstPrimary = combined[0];
           }
           const shouldPromote =
             prev.images.length === 0 &&
@@ -355,6 +522,11 @@ export default function App() {
             ? `Загружено обложек: ${newImages.length}. Статус изменён на «К публикации».`
             : `Добавлено изображений: ${newImages.length}`
         );
+
+        if (wasEmpty && newImages.length > 0 && webAppUrl.trim() && isValidWebAppUrl(webAppUrl)) {
+          const toUpload = firstPrimary || { ...newImages[0], isPrimary: true };
+          void uploadSingleCoverToDrive(articleId, toUpload);
+        }
       })
       .catch(() => {
         notify('error', 'Не удалось прочитать выбранные файлы.');
@@ -643,6 +815,45 @@ export default function App() {
     return article.images.length > 0 ? 'К публикации' : article.status;
   };
 
+  const handleGenerateNextIssue = async () => {
+    const remoteUrl = webAppUrl.trim();
+    if (remoteUrl && isValidWebAppUrl(remoteUrl)) {
+      setIsGeneratingNext(true);
+      try {
+        const res = await triggerScriptGenerate(remoteUrl);
+        if (!res.ok) {
+          throw new Error(res.error || 'Apps Script вернул ошибку генерации');
+        }
+        await syncWithSheet(remoteUrl, { silentSuccess: true });
+        notify(
+          'success',
+          res.message || 'Следующая статья сгенерирована в Google Таблице и очередь обновлена'
+        );
+      } catch (err) {
+        notify(
+          'error',
+          err instanceof Error
+            ? `Ошибка генерации через Apps Script: ${err.message}`
+            : 'Не удалось сгенерировать следующую статью'
+        );
+      } finally {
+        setIsGeneratingNext(false);
+      }
+      return;
+    }
+
+    // Safe local demo fallback when Web App URL is not set
+    const today = new Date().toISOString().slice(0, 10);
+    await handleAddArticle({
+      topic: 'Как скрытые трекеры в бесплатных сервисах строят профиль вашей семьи',
+      thesis:
+        'Бесплатные приложения обменивают удобство на поведенческий трекинг. В ZION.CITY приватность включена по умолчанию.',
+      targetUrl: 'https://zioncity.app',
+      date: today,
+      useAi: false,
+    });
+  };
+
   const handleRunApiSeeding = (articleId: string) => {
     const target = state.articles.find((a) => a.id === articleId);
     if (target) {
@@ -654,6 +865,50 @@ export default function App() {
         );
         return;
       }
+    }
+
+    const remoteUrl = webAppUrl.trim();
+    if (remoteUrl && isValidWebAppUrl(remoteUrl)) {
+      setIsPublishingApi(true);
+      void (async () => {
+        try {
+          const res = await triggerScriptPublish(remoteUrl);
+          if (!res.ok) {
+            throw new Error(res.error || 'Ошибка публикации в Apps Script');
+          }
+          const publishedNum =
+            typeof res.published === 'number'
+              ? res.published
+              : typeof res.publishedCount === 'number'
+                ? res.publishedCount
+                : 0;
+          const errorsNum =
+            typeof res.errorCount === 'number'
+              ? res.errorCount
+              : typeof res.errors === 'number'
+                ? res.errors
+                : Array.isArray(res.errors)
+                  ? res.errors.length
+                  : 0;
+
+          await syncWithSheet(remoteUrl, { silentSuccess: true });
+          notify(
+            errorsNum > 0 ? 'warning' : 'success',
+            res.message ||
+              `Публикация (Blogger + Discord): отправлено ${publishedNum}, ошибок ${errorsNum}`
+          );
+        } catch (err) {
+          notify(
+            'error',
+            err instanceof Error
+              ? `Ошибка публикации через Apps Script: ${err.message}`
+              : 'Не удалось выполнить автопубликацию'
+          );
+        } finally {
+          setIsPublishingApi(false);
+        }
+      })();
+      return;
     }
 
     const enabled = state.platforms.filter((p) => p.enabled);
@@ -691,7 +946,7 @@ export default function App() {
     notify(
       'success',
       dispatchedCount > 0
-        ? `Посев по API выполнен: отправлено ${dispatchedCount} постов`
+        ? `Демо-посев по API выполнен: отправлено ${dispatchedCount} постов`
         : 'Все активные API-площадки уже опубликованы — статусы синхронизированы'
     );
   };
@@ -1041,7 +1296,11 @@ export default function App() {
             <QueueView
               articles={state.articles}
               isGeneratingIssue={isGeneratingIssue}
+              isGeneratingNext={isGeneratingNext}
+              isSyncingSheet={isSyncingSheet}
+              isSheetConnected={connectionStatus === 'connected' && Boolean(webAppUrl.trim())}
               onAddArticle={handleAddArticle}
+              onGenerateNext={handleGenerateNextIssue}
               onOpenArticle={openArticleCard}
             />
           )}
@@ -1054,15 +1313,21 @@ export default function App() {
                 platforms={state.platforms}
                 globalLangFilter={globalLangFilter}
                 isGeneratingIssue={isGeneratingIssue}
+                isGeneratingNext={isGeneratingNext}
                 isAdaptingWithAi={isAdaptingWithAi}
+                isPublishingApi={isPublishingApi}
+                isUploadingCover={isUploadingCover}
+                isSheetConnected={connectionStatus === 'connected' && Boolean(webAppUrl.trim())}
                 onSelectArticle={(id) =>
                   setState((prev) => ({ ...prev, selectedArticleId: id }))
                 }
                 onUpdateArticle={updateArticle}
                 onUploadImages={handleUploadImages}
+                onSetPrimaryImage={handleSetPrimaryImage}
                 onResliceAdaptations={handleResliceAdaptations}
                 onAiAdaptPlatforms={handleAiAdaptPlatforms}
                 onAiRegenerateIssue={handleAiRegenerateIssue}
+                onGenerateNext={handleGenerateNextIssue}
                 onRunApiSeeding={handleRunApiSeeding}
                 onPublishSinglePlatform={handlePublishSinglePlatform}
                 onNotify={notify}
@@ -1102,6 +1367,11 @@ export default function App() {
               platforms={state.platforms}
               agentPrompts={state.agentPrompts}
               globalLangFilter={globalLangFilter}
+              webAppUrl={webAppUrl}
+              connectionStatus={connectionStatus}
+              isSyncingSheet={isSyncingSheet}
+              onSaveWebAppUrl={handleSaveWebAppUrl}
+              onSyncWithSheet={(overrideUrl) => syncWithSheet(overrideUrl)}
               onTogglePlatform={handleTogglePlatform}
               onSaveAgentPrompts={handleSaveAgentPrompts}
             />

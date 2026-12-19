@@ -48,13 +48,19 @@ interface ArticleEditorViewProps {
   platforms: PlatformConfig[];
   globalLangFilter: 'Все' | PlatformLang;
   isGeneratingIssue: boolean;
+  isGeneratingNext: boolean;
   isAdaptingWithAi: boolean;
+  isPublishingApi: boolean;
+  isUploadingCover: boolean;
+  isSheetConnected: boolean;
   onSelectArticle: (id: string) => void;
   onUpdateArticle: (articleId: string, updater: (prev: ArticleItem) => ArticleItem) => void;
   onUploadImages: (articleId: string, files: File[]) => void;
+  onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
   onResliceAdaptations: (articleId: string) => void;
   onAiAdaptPlatforms: (articleId: string) => Promise<void>;
   onAiRegenerateIssue: (articleId: string) => Promise<void>;
+  onGenerateNext: () => Promise<void>;
   onRunApiSeeding: (articleId: string) => void;
   onPublishSinglePlatform: (articleId: string, platformId: string) => void;
   onNotify: (type: 'success' | 'warning' | 'error' | 'info', message: string) => void;
@@ -78,13 +84,19 @@ export function ArticleEditorView({
   platforms,
   globalLangFilter,
   isGeneratingIssue,
+  isGeneratingNext,
   isAdaptingWithAi,
+  isPublishingApi,
+  isUploadingCover,
+  isSheetConnected,
   onSelectArticle,
   onUpdateArticle,
   onUploadImages,
+  onSetPrimaryImage,
   onResliceAdaptations,
   onAiAdaptPlatforms,
   onAiRegenerateIssue,
+  onGenerateNext,
   onRunApiSeeding,
   onPublishSinglePlatform,
   onNotify,
@@ -141,11 +153,7 @@ export function ArticleEditorView({
   };
 
   const setPrimaryImage = (imageId: string) => {
-    onUpdateArticle(article.id, (prev) => ({
-      ...prev,
-      images: prev.images.map((img) => ({ ...img, isPrimary: img.id === imageId })),
-    }));
-    onNotify('info', 'Главная обложка обновлена');
+    void onSetPrimaryImage(article.id, imageId);
   };
 
   const removeImage = (imageId: string) => {
@@ -332,28 +340,53 @@ export function ArticleEditorView({
 
           <button
             type="button"
-            disabled={compliance.isBlocked}
+            disabled={isGeneratingNext}
+            onClick={() => void onGenerateNext()}
+            title={
+              isSheetConnected
+                ? 'Отправить action: generate в Google Apps Script и обновить список'
+                : 'Сгенерировать следующую статью локально (демо-режим)'
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+          >
+            {isGeneratingNext ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#9A6F1D]" aria-hidden="true" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-[#9A6F1D]" aria-hidden="true" />
+            )}
+            <span>Сгенерировать следующую (ИИ)</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={compliance.isBlocked || isPublishingApi}
             onClick={() => onRunApiSeeding(article.id)}
             title={
               compliance.isBlocked
                 ? `Автопубликация заблокирована: риск Анти-бан ${compliance.score}/10 (нужно ≤ 3)`
-                : 'Отправить на активные API-площадки'
+                : isSheetConnected
+                  ? 'Отправить action: publish (Blogger + Discord) в Google Apps Script'
+                  : 'Отправить на активные API-площадки (демо-режим)'
             }
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
               compliance.isBlocked
                 ? 'bg-[#B45309]/12 text-[#9A6F1D] border border-[#C89B3C] cursor-not-allowed'
-                : 'text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35]'
+                : 'text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] disabled:opacity-50'
             }`}
           >
             {compliance.isBlocked ? (
               <AlertTriangle className="w-3.5 h-3.5 text-[#9A6F1D]" aria-hidden="true" />
+            ) : isPublishingApi ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C89B3C]" aria-hidden="true" />
             ) : (
               <Send className="w-3.5 h-3.5" aria-hidden="true" />
             )}
             <span>
               {compliance.isBlocked
                 ? `Блок API · риск ${compliance.score}/10`
-                : `Запустить посев (API)${apiPendingCount > 0 ? ` · ${apiPendingCount}` : ''}`}
+                : isPublishingApi
+                  ? 'Публикация (API)...'
+                  : `Запустить посев (API)${apiPendingCount > 0 ? ` · ${apiPendingCount}` : ''}`}
             </span>
           </button>
         </div>
@@ -820,12 +853,23 @@ export function ArticleEditorView({
 
                       <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
                         <div>
-                          <div className="flex items-center gap-2 text-xs text-[#52575C]">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-[#52575C]">
                             <span className="font-mono tabular-nums">#{idx + 1}</span>
                             {img.isPrimary && (
                               <span className="font-semibold text-[#9A6F1D]">
                                 ★ Главная обложка
                               </span>
+                            )}
+                            {img.driveUrl && (
+                              <a
+                                href={img.driveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-ui-2xs font-medium text-[#047857] hover:underline"
+                              >
+                                <span>Google Диск</span>
+                                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                              </a>
                             )}
                           </div>
                           <p className="text-xs font-medium text-[#16181A] truncate mt-0.5">
@@ -834,14 +878,21 @@ export function ArticleEditorView({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          {!img.isPrimary && (
+                          {(!img.isPrimary || (isSheetConnected && !img.driveUrl)) && (
                             <button
                               type="button"
+                              disabled={isUploadingCover}
                               onClick={() => setPrimaryImage(img.id)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-md transition-colors whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap"
                             >
-                              <Star className="w-3 h-3 text-[#9A6F1D]" aria-hidden="true" />
-                              <span>★ Главная обложка</span>
+                              {isUploadingCover ? (
+                                <Loader2 className="w-3 h-3 animate-spin text-[#9A6F1D]" aria-hidden="true" />
+                              ) : (
+                                <Star className="w-3 h-3 text-[#9A6F1D]" aria-hidden="true" />
+                              )}
+                              <span>
+                                {!img.isPrimary ? '★ Главная обложка' : 'Сохранить на Диск'}
+                              </span>
                             </button>
                           )}
                           <button

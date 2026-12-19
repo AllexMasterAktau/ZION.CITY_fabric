@@ -23,6 +23,7 @@ export interface UploadedCoverImage {
   id: string;
   name: string;
   dataUrl: string;
+  driveUrl?: string;
   isPrimary: boolean;
   addedAt: string;
 }

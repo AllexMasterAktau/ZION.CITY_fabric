@@ -6,6 +6,9 @@ import { StatusLabel } from './StatusLabel';
 interface QueueViewProps {
   articles: ArticleItem[];
   isGeneratingIssue: boolean;
+  isGeneratingNext: boolean;
+  isSyncingSheet: boolean;
+  isSheetConnected: boolean;
   onAddArticle: (input: {
     topic: string;
     thesis: string;
@@ -13,6 +16,7 @@ interface QueueViewProps {
     date: string;
     useAi: boolean;
   }) => Promise<void>;
+  onGenerateNext: () => Promise<void>;
   onOpenArticle: (articleId: string) => void;
 }
 
@@ -23,7 +27,11 @@ const FILTERS: StatusFilter[] = ['Все', 'Новая', 'Ждёт обложк�
 export function QueueView({
   articles,
   isGeneratingIssue,
+  isGeneratingNext,
+  isSyncingSheet,
+  isSheetConnected,
   onAddArticle,
+  onGenerateNext,
   onOpenArticle,
 }: QueueViewProps) {
   const [topic, setTopic] = useState('');
@@ -167,24 +175,45 @@ export function QueueView({
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#E5E2DC] rounded-full">
-            {FILTERS.map((item) => {
-              const active = filter === item;
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setFilter(item)}
-                  className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
-                    active
-                      ? 'bg-[#181A1D] text-[#FFFFFF]'
-                      : 'text-[#52575C] hover:text-[#16181A]'
-                  }`}
-                >
-                  {item}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={isGeneratingNext || isSyncingSheet}
+              onClick={() => void onGenerateNext()}
+              title={
+                isSheetConnected
+                  ? 'Отправить action: generate в Google Apps Script и обновить очередь'
+                  : 'Сгенерировать следующую статью локально (демо-режим)'
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
+            >
+              {isGeneratingNext ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C89B3C]" aria-hidden="true" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
+              )}
+              <span>Сгенерировать следующую (ИИ)</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-[#E5E2DC] rounded-full">
+              {FILTERS.map((item) => {
+                const active = filter === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setFilter(item)}
+                    className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#181A1D] text-[#FFFFFF]'
+                        : 'text-[#52575C] hover:text-[#16181A]'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

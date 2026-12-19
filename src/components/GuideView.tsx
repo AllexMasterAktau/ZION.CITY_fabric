@@ -59,10 +59,10 @@ export function GuideView({ hasArticles, onNavigate }: GuideViewProps) {
     },
     {
       num: '05.',
-      title: 'Куда вставлять ключи, системные промпты и настройки',
+      title: 'Подключение Google Таблицы (/exec) и ключи агентов',
       Icon: KeyRound,
-      text: 'Инструкции 3 агентов («Автор», «Редактор и Арт-директор», «Адаптер RU/EN») редактируются в разделе «Площадки и агенты» → нижний блок системных промптов. Важно: реальные API-ключи (Gemini, Google Blogger, Discord Webhook, Bluesky, Mastodon, LinkedIn, Facebook) НЕ вставляются в открытый код интерфейса — в боевой версии они хранятся в защищённых свойствах скрипта (PropertiesService в Google Apps Script) или в переменных окружения хостинга (.env / Secrets).',
-      actionLabel: 'Настроить промпты агентов',
+      text: 'Чтобы включить живую синхронизацию с таблицей zion_city_30_days_content_plan и загрузку обложек в Google Диск (ZION_CITY_Covers), вставьте URL веб-приложения Apps Script (заканчивается на /exec) в разделе «Площадки и агенты» → блок «01. Подключение к Google Таблице» и нажмите «Сохранить». Ссылка хранится только в вашем браузере (localStorage: zion_webapp_url). Системные промпты 3 агентов редактируются там же ниже, а реальные API-ключи (Gemini, Google Blogger, Discord Webhook и др.) хранятся в PropertiesService Apps Script или в .env / Secrets.',
+      actionLabel: 'Подключить Google Таблицу',
       targetSection: 'platforms',
     },
     {
