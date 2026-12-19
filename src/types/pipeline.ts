@@ -1,4 +1,4 @@
-export type NavSection = 'overview' | 'queue' | 'article' | 'platforms' | 'guide';
+export type NavSection = 'overview' | 'queue' | 'article' | 'platforms' | 'guide' | 'connection';
 
 export type ArticleStatus = 'Новая' | 'Ждёт обложку' | 'К публикации' | 'Опубликовано';
 

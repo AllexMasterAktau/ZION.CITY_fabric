@@ -50,8 +50,10 @@ interface ArticleEditorViewProps {
   isAdaptingWithAi: boolean;
   isPublishingApi: boolean;
   uploadingImageIds: Record<string, boolean>;
+  uploadErrors: Record<string, string>;
   hasWebAppUrl: boolean;
   isSheetConnected: boolean;
+  lastPublishReport?: { ok: boolean; text: string } | null;
   onSelectArticle: (id: string) => void;
   onUpdateArticle: (articleId: string, updater: (prev: ArticleItem) => ArticleItem) => void;
   onUploadImages: (articleId: string, files: File[]) => void;
@@ -63,6 +65,7 @@ interface ArticleEditorViewProps {
   onGenerateNext: () => Promise<void>;
   onRunApiSeeding: (articleId: string) => void;
   onPublishSinglePlatform: (articleId: string, platformId: string) => void;
+  onOpenConnection: () => void;
   onNotify: (type: 'success' | 'warning' | 'error' | 'info', message: string) => void;
 }
 
@@ -88,8 +91,10 @@ export function ArticleEditorView({
   isAdaptingWithAi,
   isPublishingApi,
   uploadingImageIds,
+  uploadErrors,
   hasWebAppUrl,
   isSheetConnected,
+  lastPublishReport,
   onSelectArticle,
   onUpdateArticle,
   onUploadImages,
@@ -101,6 +106,7 @@ export function ArticleEditorView({
   onGenerateNext,
   onRunApiSeeding,
   onPublishSinglePlatform,
+  onOpenConnection,
   onNotify,
 }: ArticleEditorViewProps) {
   const [promptMode, setPromptMode] = useState<PromptMode>('with_text');
@@ -732,12 +738,15 @@ export function ArticleEditorView({
             variant="editor"
             article={article}
             uploadingImageIds={uploadingImageIds}
+            uploadErrors={uploadErrors}
             hasWebAppUrl={hasWebAppUrl}
             isPublishingApi={isPublishingApi}
+            lastPublishReport={lastPublishReport}
             onUploadImages={onUploadImages}
             onSetPrimaryImage={onSetPrimaryImage}
             onRemoveImage={onRemoveImage}
             onPublishApi={onRunApiSeeding}
+            onOpenConnection={onOpenConnection}
           />
 
           {/* 05. Anti-ban (Compliance Check) */}

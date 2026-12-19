@@ -35,8 +35,10 @@ interface OverviewDashboardProps {
   globalLangFilter: 'Все' | PlatformLang;
   fontScale: number;
   uploadingImageIds: Record<string, boolean>;
+  uploadErrors: Record<string, string>;
   hasWebAppUrl: boolean;
   isPublishingApi: boolean;
+  lastPublishReport?: { ok: boolean; text: string } | null;
   onUploadImages: (articleId: string, files: File[]) => void;
   onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
   onRemoveImage: (articleId: string, imageId: string) => void;
@@ -44,6 +46,7 @@ interface OverviewDashboardProps {
   onOpenArticle: (articleId: string) => void;
   onOpenQueue: () => void;
   onOpenPlatforms: () => void;
+  onOpenConnection: () => void;
   onClearData: () => void;
   onRestoreDemoData: () => void;
 }
@@ -57,8 +60,10 @@ export function OverviewDashboard({
   globalLangFilter,
   fontScale,
   uploadingImageIds,
+  uploadErrors,
   hasWebAppUrl,
   isPublishingApi,
+  lastPublishReport,
   onUploadImages,
   onSetPrimaryImage,
   onRemoveImage,
@@ -66,6 +71,7 @@ export function OverviewDashboard({
   onOpenArticle,
   onOpenQueue,
   onOpenPlatforms,
+  onOpenConnection,
   onClearData,
   onRestoreDemoData,
 }: OverviewDashboardProps) {
@@ -227,12 +233,15 @@ export function OverviewDashboard({
           articles={articles}
           onSelectArticle={(id) => setSelectedCoverArticleId(id)}
           uploadingImageIds={uploadingImageIds}
+          uploadErrors={uploadErrors}
           hasWebAppUrl={hasWebAppUrl}
           isPublishingApi={isPublishingApi}
+          lastPublishReport={lastPublishReport}
           onUploadImages={onUploadImages}
           onSetPrimaryImage={onSetPrimaryImage}
           onRemoveImage={onRemoveImage}
           onPublishApi={onPublishApi}
+          onOpenConnection={onOpenConnection}
         />
       )}
 

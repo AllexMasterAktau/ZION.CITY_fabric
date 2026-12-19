@@ -6,12 +6,14 @@ import {
   Globe,
   ListTodo,
   Menu,
+  PlugZap,
   Plus,
   RotateCcw,
   Terminal,
   X,
 } from 'lucide-react';
 import { ArticleEditorView } from './components/ArticleEditorView';
+import { ConnectionView } from './components/ConnectionView';
 import { GuideView } from './components/GuideView';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { PlatformsAgentsView } from './components/PlatformsAgentsView';
@@ -109,6 +111,12 @@ const NAV_ITEMS: { id: NavSection; label: string; breadcrumb: string; Icon: type
     breadcrumb: 'Инструкция',
     Icon: BookOpen,
   },
+  {
+    id: 'connection',
+    label: 'Подключение',
+    breadcrumb: 'Подключение',
+    Icon: PlugZap,
+  },
 ];
 
 const LANG_OPTIONS: ('RU' | 'EN' | 'Все')[] = ['RU', 'EN', 'Все'];
@@ -198,9 +206,12 @@ export default function App() {
   const [isAdaptingWithAi, setIsAdaptingWithAi] = useState(false);
   const [webAppUrl, setWebAppUrl] = useState<string>(() => loadWebAppUrl());
   const [connectionStatus, setConnectionStatus] = useState<SheetConnectionStatus>('disconnected');
+  const [connectionError, setConnectionError] = useState<string>('');
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
   const [uploadingImageIds, setUploadingImageIds] = useState<Record<string, boolean>>({});
+  const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   const [isPublishingApi, setIsPublishingApi] = useState(false);
+  const [lastPublishReport, setLastPublishReport] = useState<{ ok: boolean; text: string } | null>(null);
 
   const fontScale = FONT_SCALES[fontStep] ?? 1;
 
@@ -246,16 +257,20 @@ export default function App() {
       const targetUrl = (overrideUrl ?? webAppUrl).trim();
       if (!targetUrl) {
         setConnectionStatus('disconnected');
+        setConnectionError('');
         notify('warning', 'Укажите URL веб-приложения Apps Script (.../exec).');
         return;
       }
       if (!isValidWebAppUrl(targetUrl)) {
+        const msg = 'Некорректный URL. Ожидается ссылка вида https://script.google.com/.../exec';
         setConnectionStatus('error');
-        notify('error', 'Некорректный URL. Ожидается ссылка вида https://script.google.com/.../exec');
+        setConnectionError(msg);
+        notify('error', msg);
         return;
       }
 
       setIsSyncingSheet(true);
+      setConnectionError('');
       try {
         const data = await fetchSheetArticles(targetUrl);
         if (!data || !data.ok || !Array.isArray(data.articles)) {
@@ -282,17 +297,18 @@ export default function App() {
         });
 
         setConnectionStatus('connected');
+        setConnectionError('');
         if (!options?.silentSuccess) {
           notify('success', `Синхронизировано с Google Таблицей: ${data.articles.length} статей`);
         }
       } catch (err) {
-        setConnectionStatus('error');
-        notify(
-          'error',
+        const msg =
           err instanceof Error
-            ? `Ошибка синхронизации с таблицей: ${err.message}`
-            : 'Не удалось загрузить очередь из Google Таблицы'
-        );
+            ? err.message
+            : 'Не удалось загрузить очередь из Google Таблицы';
+        setConnectionStatus('error');
+        setConnectionError(msg);
+        notify('error', `Ошибка синхронизации с таблицей: ${msg}`);
       } finally {
         setIsSyncingSheet(false);
       }
@@ -307,17 +323,37 @@ export default function App() {
       setWebAppUrl(clean);
       if (!clean) {
         setConnectionStatus('disconnected');
+        setConnectionError('');
         notify('info', 'URL Apps Script удалён. Включён локальный демо-режим.');
         return;
       }
       if (!isValidWebAppUrl(clean)) {
+        const msg = 'Некорректный формат ссылки. Нужен URL вида https://script.google.com/.../exec';
         setConnectionStatus('error');
+        setConnectionError(msg);
         notify('warning', 'Ссылка сохранена, но проверьте формат (нужен https://.../exec).');
         return;
       }
+      setConnectionError('');
       notify('success', 'URL веб-приложения Apps Script сохранён в браузере');
     },
     [notify]
+  );
+
+  const handleSaveAndCheckWebAppUrl = useCallback(
+    async (nextUrl: string) => {
+      const clean = nextUrl.trim();
+      saveWebAppUrl(clean);
+      setWebAppUrl(clean);
+      if (!clean) {
+        setConnectionStatus('disconnected');
+        setConnectionError('');
+        notify('info', 'URL Apps Script очищен. Включён локальный режим.');
+        return;
+      }
+      await syncWithSheet(clean);
+    },
+    [notify, syncWithSheet]
   );
 
   useEffect(() => {
@@ -398,6 +434,12 @@ export default function App() {
       if (!image.dataUrl.startsWith('data:')) return;
 
       setUploadingImageIds((prev) => ({ ...prev, [image.id]: true }));
+      setUploadErrors((prev) => {
+        if (!(image.id in prev)) return prev;
+        const next = { ...prev };
+        delete next[image.id];
+        return next;
+      });
       try {
         const { mimeType, base64Data } = stripDataUrlPrefix(image.dataUrl);
         const res = await uploadCoverToDrive(targetUrl, {
@@ -421,6 +463,7 @@ export default function App() {
           }),
         }));
         setConnectionStatus('connected');
+        setConnectionError('');
         notify(
           'success',
           isPrimary
@@ -428,12 +471,10 @@ export default function App() {
             : `«${image.name}» сохранена на Google Диск`
         );
       } catch (err) {
-        notify(
-          'error',
-          err instanceof Error
-            ? `Ошибка загрузки «${image.name}» на Google Диск: ${err.message}`
-            : `Не удалось загрузить «${image.name}» на Google Диск`
-        );
+        const errMsg =
+          err instanceof Error ? err.message : 'Не удалось загрузить файл на Google Диск';
+        setUploadErrors((prev) => ({ ...prev, [image.id]: errMsg }));
+        notify('error', `Ошибка загрузки «${image.name}» на Google Диск: ${errMsg}`);
       } finally {
         setUploadingImageIds((prev) => {
           const next = { ...prev };
@@ -474,6 +515,12 @@ export default function App() {
         status: nextStatus,
         images: remaining,
       };
+    });
+    setUploadErrors((prev) => {
+      if (!(imageId in prev)) return prev;
+      const next = { ...prev };
+      delete next[imageId];
+      return next;
     });
     notify('info', 'Изображение удалено');
   };
@@ -921,18 +968,24 @@ export default function App() {
                   : 0;
 
           await syncWithSheet(remoteUrl, { silentSuccess: true });
-          notify(
-            errorsNum > 0 ? 'warning' : 'success',
+          const reportText =
             res.message ||
-              `Публикация (Blogger + Discord): отправлено ${publishedNum}, ошибок ${errorsNum}`
-          );
+            `Ответ сервера: опубликовано ${publishedNum}, ошибок ${errorsNum}`;
+          setLastPublishReport({
+            ok: errorsNum === 0,
+            text: reportText,
+          });
+          notify(errorsNum > 0 ? 'warning' : 'success', reportText);
         } catch (err) {
-          notify(
-            'error',
+          const errText =
             err instanceof Error
-              ? `Ошибка публикации через Apps Script: ${err.message}`
-              : 'Не удалось выполнить автопубликацию'
-          );
+              ? `Ошибка публикации: ${err.message}`
+              : 'Не удалось выполнить автопубликацию';
+          setLastPublishReport({
+            ok: false,
+            text: errText,
+          });
+          notify('error', errText);
         } finally {
           setIsPublishingApi(false);
         }
@@ -1314,8 +1367,10 @@ export default function App() {
               globalLangFilter={globalLangFilter}
               fontScale={fontScale}
               uploadingImageIds={uploadingImageIds}
+              uploadErrors={uploadErrors}
               hasWebAppUrl={isValidWebAppUrl(webAppUrl)}
               isPublishingApi={isPublishingApi}
+              lastPublishReport={lastPublishReport}
               onUploadImages={handleUploadImages}
               onSetPrimaryImage={handleSetPrimaryImage}
               onRemoveImage={handleRemoveImage}
@@ -1323,6 +1378,7 @@ export default function App() {
               onOpenArticle={openArticleCard}
               onOpenQueue={() => setActiveNav('queue')}
               onOpenPlatforms={() => setActiveNav('platforms')}
+              onOpenConnection={() => setActiveNav('connection')}
               onClearData={handleClearData}
               onRestoreDemoData={handleRestoreDemoData}
             />
@@ -1353,8 +1409,10 @@ export default function App() {
                 isAdaptingWithAi={isAdaptingWithAi}
                 isPublishingApi={isPublishingApi}
                 uploadingImageIds={uploadingImageIds}
+                uploadErrors={uploadErrors}
                 hasWebAppUrl={isValidWebAppUrl(webAppUrl)}
                 isSheetConnected={connectionStatus === 'connected' && Boolean(webAppUrl.trim())}
+                lastPublishReport={lastPublishReport}
                 onSelectArticle={(id) =>
                   setState((prev) => ({ ...prev, selectedArticleId: id }))
                 }
@@ -1368,6 +1426,7 @@ export default function App() {
                 onGenerateNext={handleGenerateNextIssue}
                 onRunApiSeeding={handleRunApiSeeding}
                 onPublishSinglePlatform={handlePublishSinglePlatform}
+                onOpenConnection={() => setActiveNav('connection')}
                 onNotify={notify}
               />
             ) : (
@@ -1419,6 +1478,18 @@ export default function App() {
             <GuideView
               hasArticles={state.articles.length > 0}
               onNavigate={(section) => setActiveNav(section)}
+            />
+          )}
+
+          {activeNav === 'connection' && (
+            <ConnectionView
+              webAppUrl={webAppUrl}
+              connectionStatus={connectionStatus}
+              connectionError={connectionError}
+              isSyncingSheet={isSyncingSheet}
+              onSaveAndCheck={handleSaveAndCheckWebAppUrl}
+              onSyncWithSheet={(overrideUrl) => syncWithSheet(overrideUrl)}
+              onClearWebAppUrl={() => handleSaveWebAppUrl('')}
             />
           )}
         </main>

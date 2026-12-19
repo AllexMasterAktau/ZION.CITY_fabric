@@ -19,12 +19,15 @@ interface CoverUploaderPanelProps {
   articles?: ArticleItem[];
   onSelectArticle?: (articleId: string) => void;
   uploadingImageIds: Record<string, boolean>;
+  uploadErrors: Record<string, string>;
   hasWebAppUrl: boolean;
   isPublishingApi: boolean;
+  lastPublishReport?: { ok: boolean; text: string } | null;
   onUploadImages: (articleId: string, files: File[]) => void;
   onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
   onRemoveImage: (articleId: string, imageId: string) => void;
   onPublishApi: (articleId: string) => void;
+  onOpenConnection?: () => void;
 }
 
 export function CoverUploaderPanel({
@@ -33,12 +36,15 @@ export function CoverUploaderPanel({
   articles,
   onSelectArticle,
   uploadingImageIds,
+  uploadErrors,
   hasWebAppUrl,
   isPublishingApi,
+  lastPublishReport,
   onUploadImages,
   onSetPrimaryImage,
   onRemoveImage,
   onPublishApi,
+  onOpenConnection,
 }: CoverUploaderPanelProps) {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -168,11 +174,26 @@ export function CoverUploaderPanel({
         </button>
       </div>
 
-      {/* Demo mode hint when Apps Script URL is not configured */}
+      {/* Orange warning hint when /exec URL is not configured */}
       {!hasWebAppUrl && (
-        <p className="mt-3 px-3 py-2 rounded-lg bg-[#FCFBFA] border border-[#E2DDD4] text-ui-2xs text-[#52575C] leading-relaxed">
-          Укажите URL Apps Script в разделе «Площадки и агенты» для сохранения на Google Диск.
-        </p>
+        <div
+          role="alert"
+          className="mt-3 px-3.5 py-2.5 rounded-lg bg-[#C89B3C]/14 border border-[#C89B3C]/65 flex flex-wrap items-center justify-between gap-2 text-xs text-[#9A6F1D] font-medium"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Сначала укажите ссылку /exec в разделе «Подключение»</span>
+          </span>
+          {onOpenConnection && (
+            <button
+              type="button"
+              onClick={onOpenConnection}
+              className="px-2.5 py-1 text-ui-2xs font-semibold rounded-md bg-[#181A1D] text-[#FFFFFF] hover:bg-[#2B2F35] transition-colors whitespace-nowrap"
+            >
+              Открыть Подключение
+            </button>
+          )}
+        </div>
       )}
 
       {/* Thumbnails Grid */}
@@ -193,13 +214,18 @@ export function CoverUploaderPanel({
           >
             {orderedImages.map((img, idx) => {
               const isUploadingThis = Boolean(uploadingImageIds[img.id]);
+              const imageError = uploadErrors[img.id];
               const isOnDrive = Boolean(img.driveUrl);
 
               return (
                 <div
                   key={img.id}
                   className={`rounded-[10px] border overflow-hidden bg-[#FFFFFF] flex flex-col justify-between ${
-                    img.isPrimary ? 'border-[#C89B3C]' : 'border-[#E2DDD4]'
+                    imageError
+                      ? 'border-[#B42318]/60'
+                      : img.isPrimary
+                        ? 'border-[#C89B3C]'
+                        : 'border-[#E2DDD4]'
                   }`}
                 >
                   <div>
@@ -230,6 +256,13 @@ export function CoverUploaderPanel({
                           <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
                           <span>Загружается на Google Диск...</span>
                         </div>
+                      ) : imageError ? (
+                        <div
+                          className="text-ui-2xs font-medium text-[#B42318] leading-snug break-words"
+                          title={imageError}
+                        >
+                          Ошибка: {imageError}
+                        </div>
                       ) : isOnDrive ? (
                         <a
                           href={img.driveUrl}
@@ -237,13 +270,12 @@ export function CoverUploaderPanel({
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-ui-2xs font-medium bg-[#047857]/10 text-[#047857] border border-[#047857]/25 hover:bg-[#047857]/15"
                         >
-                          <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          <span>На Диске</span>
+                          <span>✓ Сохранено на Google Диск</span>
                           <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center text-ui-2xs text-[#52575C]">
-                          Локальное превью
+                          {hasWebAppUrl ? 'Ожидает отправки' : 'Не отправлено (нет /exec)'}
                         </span>
                       )}
                     </div>
@@ -322,6 +354,24 @@ export function CoverUploaderPanel({
           <span>{isPublishingApi ? 'Публикация...' : 'Опубликовать выпуск (API)'}</span>
         </button>
       </div>
+
+      {lastPublishReport && (
+        <div
+          role={lastPublishReport.ok ? 'status' : 'alert'}
+          className={`mt-3 px-3.5 py-2.5 rounded-lg border text-xs font-medium flex items-start gap-2 ${
+            lastPublishReport.ok
+              ? 'bg-[#047857]/8 border-[#047857]/25 text-[#047857]'
+              : 'bg-[#B42318]/8 border-[#B42318]/30 text-[#B42318]'
+          }`}
+        >
+          {lastPublishReport.ok ? (
+            <Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          )}
+          <span>{lastPublishReport.text}</span>
+        </div>
+      )}
     </section>
   );
 }

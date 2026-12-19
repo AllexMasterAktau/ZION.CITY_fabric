@@ -376,7 +376,7 @@ export async function uploadCoverToDrive(
     articleId: params.articleId,
     fileName: params.fileName,
     mimeType: params.mimeType,
-    base64Data: params.base64Data,
+    base64: params.base64Data,
     isPrimary: params.isPrimary,
   });
 }
