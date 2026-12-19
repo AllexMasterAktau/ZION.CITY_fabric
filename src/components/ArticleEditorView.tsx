@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -18,10 +18,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Star,
-  Trash2,
   Type,
-  Upload,
   Users,
 } from 'lucide-react';
 import type {
@@ -40,6 +37,7 @@ import {
   getResolvedSeoGeo,
 } from '../utils/checks';
 import { copyToClipboard } from '../utils/clipboard';
+import { CoverUploaderPanel } from './CoverUploaderPanel';
 import { StatusLabel } from './StatusLabel';
 
 interface ArticleEditorViewProps {
@@ -58,6 +56,7 @@ interface ArticleEditorViewProps {
   onUpdateArticle: (articleId: string, updater: (prev: ArticleItem) => ArticleItem) => void;
   onUploadImages: (articleId: string, files: File[]) => void;
   onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
+  onRemoveImage: (articleId: string, imageId: string) => void;
   onResliceAdaptations: (articleId: string) => void;
   onAiAdaptPlatforms: (articleId: string) => Promise<void>;
   onAiRegenerateIssue: (articleId: string) => Promise<void>;
@@ -95,6 +94,7 @@ export function ArticleEditorView({
   onUpdateArticle,
   onUploadImages,
   onSetPrimaryImage,
+  onRemoveImage,
   onResliceAdaptations,
   onAiAdaptPlatforms,
   onAiRegenerateIssue,
@@ -105,10 +105,8 @@ export function ArticleEditorView({
 }: ArticleEditorViewProps) {
   const [promptMode, setPromptMode] = useState<PromptMode>('with_text');
   const [adaptationFilter, setAdaptationFilter] = useState<AdaptationFilter>(globalLangFilter);
-  const [isDragging, setIsDragging] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showHumanizer, setShowHumanizer] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setAdaptationFilter(globalLangFilter);
@@ -135,44 +133,6 @@ export function ArticleEditorView({
     } else {
       onNotify('error', 'Не удалось скопировать текст. Выделите и скопируйте вручную.');
     }
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const files = Array.from(e.dataTransfer.files);
-    if (files.length > 0) {
-      onUploadImages(article.id, files);
-    }
-  };
-
-  const handleFileInput = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files ? Array.from(e.target.files) : [];
-    if (files.length > 0) {
-      onUploadImages(article.id, files);
-    }
-    e.target.value = '';
-  };
-
-  const setPrimaryImage = (imageId: string) => {
-    void onSetPrimaryImage(article.id, imageId);
-  };
-
-  const removeImage = (imageId: string) => {
-    onUpdateArticle(article.id, (prev) => {
-      const remaining = prev.images.filter((img) => img.id !== imageId);
-      if (remaining.length > 0 && !remaining.some((img) => img.isPrimary)) {
-        remaining[0] = { ...remaining[0], isPrimary: true };
-      }
-      const nextStatus =
-        remaining.length === 0 && prev.status === 'К публикации' ? 'Ждёт обложку' : prev.status;
-      return {
-        ...prev,
-        status: nextStatus,
-        images: remaining,
-      };
-    });
-    onNotify('info', 'Изображение удалено');
   };
 
   const orderedImages: UploadedCoverImage[] = [...article.images].sort((a, b) =>
@@ -768,172 +728,17 @@ export function ArticleEditorView({
 
         {/* Right Column: 04. Uploader, 05. Anti-ban, 06. SEO / GEO */}
         <div className="lg:col-span-5 space-y-6">
-          <section className="bg-[#FCFBFA] border border-[#E2DDD4] rounded-[12px] p-5">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-start gap-2.5">
-                <ImageIcon className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
-                <div>
-                  <h2 className="text-ui-lg font-semibold text-[#16181A]">
-                    <span className="font-mono text-[#9A6F1D] mr-1.5">04.</span>
-                    Готовые обложки и визуалы
-                  </h2>
-                  <p className="text-xs text-[#52575C] mt-0.5">
-                    Загрузите 3–5 файлов — они распределятся по площадкам
-                  </p>
-                </div>
-              </div>
-              <span className="text-xs font-mono tabular-nums font-semibold text-[#9A6F1D]">
-                {article.images.length}/5
-              </span>
-            </div>
-
-            {/* Prominent Always-Visible Drag-and-Drop Zone */}
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDragging(true);
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              className={`min-h-[180px] flex flex-col items-center justify-center border-2 border-dashed rounded-[12px] p-6 text-center transition-colors ${
-                isDragging
-                  ? 'border-[#C89B3C] bg-[#C89B3C]/10'
-                  : 'border-[#D5CFC5] bg-[#FCFBFA] hover:border-[#C89B3C]'
-              }`}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleFileInput}
-                className="hidden"
-              />
-              <div className="w-11 h-11 rounded-full bg-[#FFFFFF] border border-[#E2DDD4] flex items-center justify-center mb-3">
-                <Upload className="w-5 h-5 text-[#9A6F1D]" aria-hidden="true" />
-              </div>
-              <p className="text-sm font-semibold text-[#16181A]">
-                Перетащите обложки сюда (до 5 файлов)
-              </p>
-              <p className="text-xs text-[#52575C] mt-1 max-w-xs leading-relaxed">
-                PNG, JPG или WebP — первая выбранная картинка станет главной обложкой
-              </p>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] rounded-lg transition-colors whitespace-nowrap"
-              >
-                <ImageIcon className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
-                <span>Выбрать файлы с компьютера</span>
-              </button>
-            </div>
-
-            {!hasWebAppUrl && (
-              <p className="mt-3 px-3 py-2 rounded-lg bg-[#FFFFFF] border border-[#E2DDD4] text-ui-2xs text-[#52575C] leading-relaxed">
-                Подключите URL Apps Script в разделе «Площадки и агенты», чтобы сохранять файлы на Google Диск.
-              </p>
-            )}
-
-            {/* Uploaded Thumbnails Grid */}
-            <div className="mt-5 pt-4 border-t border-[#E5E2DC]">
-              {article.images.length === 0 ? (
-                <div className="py-5 text-center">
-                  <p className="text-xs font-medium text-[#52575C]">
-                    Обложки ещё не загружены. После первой картинки статус сменится на «К публикации».
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {orderedImages.map((img, idx) => {
-                    const isUploadingThis = Boolean(uploadingImageIds[img.id]);
-                    const isOnDrive = Boolean(img.driveUrl);
-
-                    return (
-                      <div
-                        key={img.id}
-                        className={`rounded-[10px] border overflow-hidden bg-[#FFFFFF] flex flex-col justify-between ${
-                          img.isPrimary ? 'border-[#C89B3C]' : 'border-[#E2DDD4]'
-                        }`}
-                      >
-                        <div>
-                          <div className="relative aspect-video bg-[#141619] overflow-hidden">
-                            <img
-                              src={img.dataUrl}
-                              alt={img.name}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
-                            />
-                            <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-ui-2xs font-mono tabular-nums bg-[#141619]/80 text-[#FFFFFF]">
-                              #{idx + 1}
-                            </span>
-                            {img.isPrimary && (
-                              <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-ui-2xs font-semibold bg-[#181A1D]/90 text-[#C89B3C]">
-                                ★ Главная
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="p-2.5 space-y-1.5">
-                            <p className="text-xs font-medium text-[#16181A] truncate" title={img.name}>
-                              {img.name}
-                            </p>
-
-                            {isUploadingThis ? (
-                              <div className="inline-flex items-center gap-1.5 text-ui-2xs font-medium text-[#9A6F1D]">
-                                <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
-                                <span>Загрузка на Google Диск...</span>
-                              </div>
-                            ) : isOnDrive ? (
-                              <a
-                                href={img.driveUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-ui-2xs font-medium bg-[#047857]/10 text-[#047857] border border-[#047857]/25 hover:bg-[#047857]/15"
-                              >
-                                <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
-                                <span>На Диске</span>
-                                <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                              </a>
-                            ) : (
-                              <span className="inline-flex items-center text-ui-2xs text-[#52575C]">
-                                Локальное превью
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="px-2.5 pb-2.5 pt-2 border-t border-[#E5E2DC] flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            disabled={isUploadingThis}
-                            onClick={() => setPrimaryImage(img.id)}
-                            className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 text-ui-2xs font-medium rounded-md border transition-colors whitespace-nowrap disabled:opacity-50 ${
-                              img.isPrimary
-                                ? 'bg-[#181A1D] text-[#C89B3C] border-[#181A1D]'
-                                : 'bg-[#FFFFFF] text-[#16181A] border-[#D5CFC5] hover:bg-[#F6F4EF]'
-                            }`}
-                          >
-                            <Star className="w-3 h-3 shrink-0" aria-hidden="true" />
-                            <span>★ Главная</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => removeImage(img.id)}
-                            aria-label={`Удалить ${img.name}`}
-                            title="Удалить из карточки"
-                            className="inline-flex items-center justify-center w-7 h-7 text-xs font-semibold text-[#B42318] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#B42318]/10 rounded-md transition-colors shrink-0"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </section>
+          <CoverUploaderPanel
+            variant="editor"
+            article={article}
+            uploadingImageIds={uploadingImageIds}
+            hasWebAppUrl={hasWebAppUrl}
+            isPublishingApi={isPublishingApi}
+            onUploadImages={onUploadImages}
+            onSetPrimaryImage={onSetPrimaryImage}
+            onRemoveImage={onRemoveImage}
+            onPublishApi={onRunApiSeeding}
+          />
 
           {/* 05. Anti-ban (Compliance Check) */}
           <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5 space-y-4">

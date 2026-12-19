@@ -461,12 +461,28 @@ export default function App() {
     }
   };
 
+  const handleRemoveImage = (articleId: string, imageId: string) => {
+    updateArticle(articleId, (prev) => {
+      const remaining = prev.images.filter((img) => img.id !== imageId);
+      if (remaining.length > 0 && !remaining.some((img) => img.isPrimary)) {
+        remaining[0] = { ...remaining[0], isPrimary: true };
+      }
+      const nextStatus =
+        remaining.length === 0 && prev.status === 'К публикации' ? 'Ждёт обложку' : prev.status;
+      return {
+        ...prev,
+        status: nextStatus,
+        images: remaining,
+      };
+    });
+    notify('info', 'Изображение удалено');
+  };
+
   const handleUploadImages = (articleId: string, files: File[]) => {
     const target = state.articles.find((a) => a.id === articleId);
     if (!target) return;
 
-    const validTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
-    const accepted = files.filter((f) => validTypes.has(f.type));
+    const accepted = files.filter((f) => f.type.startsWith('image/'));
     if (accepted.length === 0) {
       notify('warning', 'Поддерживаются только изображения PNG, JPG или WebP.');
       return;
@@ -1297,6 +1313,13 @@ export default function App() {
               issueOfDay={issueOfDay}
               globalLangFilter={globalLangFilter}
               fontScale={fontScale}
+              uploadingImageIds={uploadingImageIds}
+              hasWebAppUrl={isValidWebAppUrl(webAppUrl)}
+              isPublishingApi={isPublishingApi}
+              onUploadImages={handleUploadImages}
+              onSetPrimaryImage={handleSetPrimaryImage}
+              onRemoveImage={handleRemoveImage}
+              onPublishApi={handleRunApiSeeding}
               onOpenArticle={openArticleCard}
               onOpenQueue={() => setActiveNav('queue')}
               onOpenPlatforms={() => setActiveNav('platforms')}
@@ -1338,6 +1361,7 @@ export default function App() {
                 onUpdateArticle={updateArticle}
                 onUploadImages={handleUploadImages}
                 onSetPrimaryImage={handleSetPrimaryImage}
+                onRemoveImage={handleRemoveImage}
                 onResliceAdaptations={handleResliceAdaptations}
                 onAiAdaptPlatforms={handleAiAdaptPlatforms}
                 onAiRegenerateIssue={handleAiRegenerateIssue}

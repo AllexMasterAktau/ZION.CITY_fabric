@@ -1,0 +1,327 @@
+import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  ExternalLink,
+  Image as ImageIcon,
+  Loader2,
+  Send,
+  Star,
+  Upload,
+} from 'lucide-react';
+import type { ArticleItem, UploadedCoverImage } from '../types/pipeline';
+import { evaluateComplianceRisk, getResolvedComplianceChecks } from '../utils/checks';
+import { StatusLabel } from './StatusLabel';
+
+interface CoverUploaderPanelProps {
+  variant: 'dashboard' | 'editor';
+  article: ArticleItem;
+  articles?: ArticleItem[];
+  onSelectArticle?: (articleId: string) => void;
+  uploadingImageIds: Record<string, boolean>;
+  hasWebAppUrl: boolean;
+  isPublishingApi: boolean;
+  onUploadImages: (articleId: string, files: File[]) => void;
+  onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
+  onRemoveImage: (articleId: string, imageId: string) => void;
+  onPublishApi: (articleId: string) => void;
+}
+
+export function CoverUploaderPanel({
+  variant,
+  article,
+  articles,
+  onSelectArticle,
+  uploadingImageIds,
+  hasWebAppUrl,
+  isPublishingApi,
+  onUploadImages,
+  onSetPrimaryImage,
+  onRemoveImage,
+  onPublishApi,
+}: CoverUploaderPanelProps) {
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const orderedImages: UploadedCoverImage[] = [...article.images].sort((a, b) =>
+    a.isPrimary === b.isPrimary ? 0 : a.isPrimary ? -1 : 1
+  );
+
+  const hasCover = article.images.length > 0;
+  const compliance = evaluateComplianceRisk(article, getResolvedComplianceChecks(article));
+  const publishDisabled = !hasCover || compliance.isBlocked || isPublishingApi;
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      onUploadImages(article.id, files);
+    }
+  };
+
+  const handleFileInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length > 0) {
+      onUploadImages(article.id, files);
+    }
+    e.target.value = '';
+  };
+
+  return (
+    <section
+      className={`border border-[#E2DDD4] rounded-[12px] p-5 ${
+        variant === 'dashboard' ? 'bg-[#FFFFFF]' : 'bg-[#FCFBFA]'
+      }`}
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <ImageIcon className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="text-ui-lg font-semibold text-[#16181A]">
+              {variant === 'editor' && (
+                <span className="font-mono text-[#9A6F1D] mr-1.5">04.</span>
+              )}
+              {variant === 'dashboard'
+                ? 'Загрузка обложек для выпуска дня (до 5 файлов)'
+                : 'Готовые обложки и визуалы'}
+            </h2>
+            <p className="text-xs text-[#52575C] mt-0.5">
+              {variant === 'dashboard'
+                ? 'Синхронизируется с разделом «Карточка статьи» и Google Диском'
+                : 'Загрузите до 5 файлов — первая выбранная картинка станет главной'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {variant === 'dashboard' && articles && articles.length > 0 && onSelectArticle && (
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="dashboard-cover-article-select"
+                className="text-xs font-medium text-[#52575C] whitespace-nowrap"
+              >
+                Выпуск:
+              </label>
+              <select
+                id="dashboard-cover-article-select"
+                value={article.id}
+                onChange={(e) => onSelectArticle(e.target.value)}
+                className="px-3 py-1.5 text-xs font-medium bg-[#FCFBFA] border border-[#D5CFC5] rounded-lg text-[#16181A] max-w-[300px] sm:max-w-[360px] truncate focus:outline-none focus:border-[#181A1D]"
+              >
+                {articles.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.id} · {item.status} · {item.headline}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <StatusLabel status={article.status} />
+
+          <span className="text-xs font-mono tabular-nums font-semibold text-[#9A6F1D]">
+            {article.images.length}/5
+          </span>
+        </div>
+      </div>
+
+      {/* Prominent Drag-and-Drop Zone */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={`min-h-[160px] flex flex-col items-center justify-center border-2 border-dashed rounded-[12px] p-6 text-center transition-colors ${
+          isDragging
+            ? 'border-[#C89B3C] bg-[#C89B3C]/10'
+            : 'border-[#D5CFC5] bg-[#FCFBFA] hover:border-[#C89B3C]'
+        }`}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={handleFileInput}
+          className="hidden"
+        />
+        <div className="w-11 h-11 rounded-full bg-[#FFFFFF] border border-[#E2DDD4] flex items-center justify-center mb-3">
+          <Upload className="w-5 h-5 text-[#9A6F1D]" aria-hidden="true" />
+        </div>
+        <p className="text-sm font-semibold text-[#16181A]">
+          Перетащите сюда сразу до 5 картинок (PNG, JPG, WebP)
+        </p>
+        <p className="text-xs text-[#52575C] mt-1">
+          Первая загруженная картинка автоматически станет главной обложкой выпуска
+        </p>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] rounded-lg transition-colors whitespace-nowrap"
+        >
+          <ImageIcon className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
+          <span>Выбрать файлы (до 5 шт.)</span>
+        </button>
+      </div>
+
+      {/* Demo mode hint when Apps Script URL is not configured */}
+      {!hasWebAppUrl && (
+        <p className="mt-3 px-3 py-2 rounded-lg bg-[#FCFBFA] border border-[#E2DDD4] text-ui-2xs text-[#52575C] leading-relaxed">
+          Укажите URL Apps Script в разделе «Площадки и агенты» для сохранения на Google Диск.
+        </p>
+      )}
+
+      {/* Thumbnails Grid */}
+      <div className="mt-5 pt-4 border-t border-[#E5E2DC]">
+        {article.images.length === 0 ? (
+          <div className="py-4 text-center">
+            <p className="text-xs font-medium text-[#52575C]">
+              Обложки ещё не загружены. После первой картинки статус автоматически сменится на «К публикации».
+            </p>
+          </div>
+        ) : (
+          <div
+            className={
+              variant === 'dashboard'
+                ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3'
+                : 'grid grid-cols-1 sm:grid-cols-2 gap-3'
+            }
+          >
+            {orderedImages.map((img, idx) => {
+              const isUploadingThis = Boolean(uploadingImageIds[img.id]);
+              const isOnDrive = Boolean(img.driveUrl);
+
+              return (
+                <div
+                  key={img.id}
+                  className={`rounded-[10px] border overflow-hidden bg-[#FFFFFF] flex flex-col justify-between ${
+                    img.isPrimary ? 'border-[#C89B3C]' : 'border-[#E2DDD4]'
+                  }`}
+                >
+                  <div>
+                    <div className="relative aspect-video bg-[#141619] overflow-hidden">
+                      <img
+                        src={img.dataUrl}
+                        alt={img.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-ui-2xs font-mono tabular-nums bg-[#141619]/80 text-[#FFFFFF]">
+                        #{idx + 1}
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 space-y-1.5">
+                      {img.isPrimary && (
+                        <div className="inline-flex items-center gap-1 text-ui-2xs font-semibold text-[#9A6F1D]">
+                          <span>★ Главная обложка</span>
+                        </div>
+                      )}
+                      <p className="text-xs font-medium text-[#16181A] truncate" title={img.name}>
+                        {img.name}
+                      </p>
+
+                      {isUploadingThis ? (
+                        <div className="inline-flex items-center gap-1.5 text-ui-2xs font-medium text-[#9A6F1D]">
+                          <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
+                          <span>Загружается на Google Диск...</span>
+                        </div>
+                      ) : isOnDrive ? (
+                        <a
+                          href={img.driveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-ui-2xs font-medium bg-[#047857]/10 text-[#047857] border border-[#047857]/25 hover:bg-[#047857]/15"
+                        >
+                          <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>На Диске</span>
+                          <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center text-ui-2xs text-[#52575C]">
+                          Локальное превью
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-2.5 pb-2.5 pt-2 border-t border-[#E5E2DC] flex items-center justify-between gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isUploadingThis}
+                      onClick={() => void onSetPrimaryImage(article.id, img.id)}
+                      className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 text-ui-2xs font-medium rounded-md border transition-colors whitespace-nowrap disabled:opacity-50 ${
+                        img.isPrimary
+                          ? 'bg-[#181A1D] text-[#C89B3C] border-[#181A1D]'
+                          : 'bg-[#FFFFFF] text-[#16181A] border-[#D5CFC5] hover:bg-[#F6F4EF]'
+                      }`}
+                    >
+                      <Star className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>★ Главная</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onRemoveImage(article.id, img.id)}
+                      title="Удалить из карточки"
+                      className="inline-flex items-center justify-center gap-1 px-2 py-1 text-ui-2xs font-medium text-[#B42318] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#B42318]/10 rounded-md transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <span>✕ Удалить</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Footer Publish Action */}
+      <div className="mt-4 pt-4 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-[#52575C]">
+          {!hasCover ? (
+            <span className="inline-flex items-center gap-1.5 text-[#9A6F1D] font-medium">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Сначала загрузите обложку</span>
+            </span>
+          ) : compliance.isBlocked ? (
+            <span className="inline-flex items-center gap-1.5 text-[#9A6F1D] font-medium">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Блок Анти-бан: риск {compliance.score}/10 (нужно ≤ 3)</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[#047857] font-medium">
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Обложка готова — выпуск можно публиковать по API</span>
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          disabled={publishDisabled}
+          onClick={() => onPublishApi(article.id)}
+          title={
+            !hasCover
+              ? 'Сначала загрузите обложку'
+              : compliance.isBlocked
+                ? `Автопубликация заблокирована: риск Анти-бан ${compliance.score}/10`
+                : 'Опубликовать выпуск через API'
+          }
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
+        >
+          {isPublishingApi ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C89B3C]" aria-hidden="true" />
+          ) : (
+            <Send className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
+          )}
+          <span>{isPublishingApi ? 'Публикация...' : 'Опубликовать выпуск (API)'}</span>
+        </button>
+      </div>
+    </section>
+  );
+}

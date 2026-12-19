@@ -23,6 +23,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { ArticleItem, DailySeedingStat, PlatformConfig, PlatformLang } from '../types/pipeline';
+import { CoverUploaderPanel } from './CoverUploaderPanel';
 import { StatusLabel } from './StatusLabel';
 
 interface OverviewDashboardProps {
@@ -33,6 +34,13 @@ interface OverviewDashboardProps {
   issueOfDay?: ArticleItem;
   globalLangFilter: 'Все' | PlatformLang;
   fontScale: number;
+  uploadingImageIds: Record<string, boolean>;
+  hasWebAppUrl: boolean;
+  isPublishingApi: boolean;
+  onUploadImages: (articleId: string, files: File[]) => void;
+  onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
+  onRemoveImage: (articleId: string, imageId: string) => void;
+  onPublishApi: (articleId: string) => void;
   onOpenArticle: (articleId: string) => void;
   onOpenQueue: () => void;
   onOpenPlatforms: () => void;
@@ -48,6 +56,13 @@ export function OverviewDashboard({
   issueOfDay,
   globalLangFilter,
   fontScale,
+  uploadingImageIds,
+  hasWebAppUrl,
+  isPublishingApi,
+  onUploadImages,
+  onSetPrimaryImage,
+  onRemoveImage,
+  onPublishApi,
   onOpenArticle,
   onOpenQueue,
   onOpenPlatforms,
@@ -55,7 +70,13 @@ export function OverviewDashboard({
   onRestoreDemoData,
 }: OverviewDashboardProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [selectedCoverArticleId, setSelectedCoverArticleId] = useState<string>('');
   const chartFontSize = Math.round(12 * fontScale);
+
+  const defaultCoverArticle =
+    articles.find((a) => a.status === 'Ждёт обложку') || issueOfDay || articles[0];
+  const activeCoverArticle =
+    articles.find((a) => a.id === selectedCoverArticleId) || defaultCoverArticle;
 
   const scopedPlatforms =
     globalLangFilter === 'Все'
@@ -197,6 +218,23 @@ export function OverviewDashboard({
           <p className="mt-1 text-xs text-[#52575C]">Форумы и блоги в 1 клик</p>
         </div>
       </div>
+
+      {/* Prominent Bulk Cover Uploader right below KPI cards */}
+      {activeCoverArticle && (
+        <CoverUploaderPanel
+          variant="dashboard"
+          article={activeCoverArticle}
+          articles={articles}
+          onSelectArticle={(id) => setSelectedCoverArticleId(id)}
+          uploadingImageIds={uploadingImageIds}
+          hasWebAppUrl={hasWebAppUrl}
+          isPublishingApi={isPublishingApi}
+          onUploadImages={onUploadImages}
+          onSetPrimaryImage={onSetPrimaryImage}
+          onRemoveImage={onRemoveImage}
+          onPublishApi={onPublishApi}
+        />
+      )}
 
       {/* 2 Blocks in a row: ~65% Chart Left, ~35% Issue of the Day Right */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
