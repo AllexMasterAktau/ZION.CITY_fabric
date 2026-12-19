@@ -252,27 +252,38 @@ export function CoverUploaderPanel({
                       </p>
 
                       {isUploadingThis ? (
-                        <div className="inline-flex items-center gap-1.5 text-ui-2xs font-medium text-[#9A6F1D]">
-                          <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
-                          <span>Загружается на Google Диск...</span>
+                        <div className="space-y-1.5 pt-0.5">
+                          <div className="w-full h-1.5 rounded-full bg-[#E5E2DC] overflow-hidden">
+                            <div className="h-full w-2/3 rounded-full bg-[#C89B3C] animate-pulse" />
+                          </div>
+                          <div className="inline-flex items-center gap-1.5 text-ui-2xs font-semibold text-[#9A6F1D]">
+                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+                            <span>Загружается на Google Диск...</span>
+                          </div>
                         </div>
                       ) : imageError ? (
-                        <div
-                          className="text-ui-2xs font-medium text-[#B42318] leading-snug break-words"
-                          title={imageError}
-                        >
-                          Ошибка: {imageError}
+                        <div className="space-y-1 pt-0.5">
+                          <div className="w-full h-1.5 rounded-full bg-[#B42318]" />
+                          <div
+                            className="text-ui-2xs font-semibold text-[#B42318] leading-snug break-words"
+                            title={imageError}
+                          >
+                            Ошибка: {imageError}
+                          </div>
                         </div>
                       ) : isOnDrive ? (
-                        <a
-                          href={img.driveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-ui-2xs font-medium bg-[#047857]/10 text-[#047857] border border-[#047857]/25 hover:bg-[#047857]/15"
-                        >
-                          <span>✓ Сохранено на Google Диск</span>
-                          <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                        </a>
+                        <div className="space-y-1.5 pt-0.5">
+                          <div className="w-full h-1.5 rounded-full bg-[#047857]" />
+                          <a
+                            href={img.driveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full inline-flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[#047857]/12 text-[#047857] border border-[#047857]/35 hover:bg-[#047857]/18 transition-colors"
+                          >
+                            <span className="leading-tight">✓ 100% — Сохранено на Google Диск</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          </a>
+                        </div>
                       ) : (
                         <span className="inline-flex items-center text-ui-2xs text-[#52575C]">
                           {hasWebAppUrl ? 'Ожидает отправки' : 'Не отправлено (нет /exec)'}

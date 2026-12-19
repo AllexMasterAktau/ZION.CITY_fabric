@@ -198,7 +198,7 @@ export function ConnectionView({
           <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span className="font-medium text-[#16181A]">Загрузка обложки на Диск</span>
             <code className="font-mono text-[#52575C] bg-[#FCFBFA] border border-[#E2DDD4] px-2 py-0.5 rounded">
-              POST text/plain · {'{ action: "uploadCover", articleId, fileName, mimeType, base64 }'}
+              POST text/plain · {'{ action: "uploadCover", articleId, fileName, mimeType, base64Data, isPrimary }'}
             </code>
           </div>
           <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
