@@ -258,7 +258,7 @@ export function QueueView({
                       <StatusLabel status={article.status} />
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums text-xs text-[#16181A] whitespace-nowrap">
-                      {article.images.length}/5
+                      {article.images.length}/6
                     </td>
                     <td className="py-3 px-5 text-right whitespace-nowrap">
                       <button

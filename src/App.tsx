@@ -488,9 +488,9 @@ export default function App() {
       return;
     }
 
-    const availableSlots = 5 - target.images.length;
+    const availableSlots = 6 - target.images.length;
     if (availableSlots <= 0) {
-      notify('warning', 'Достигнут лимит: максимум 5 изображений на статью.');
+      notify('warning', 'Достигнут лимит: максимум 6 изображений на статью.');
       return;
     }
 
@@ -498,7 +498,7 @@ export default function App() {
     if (accepted.length > availableSlots) {
       notify(
         'info',
-        `Загружены первые ${batch.length} файла (лимит 5 изображений на статью).`
+        `Загружены первые ${batch.length} файла (лимит 6 изображений на статью).`
       );
     }
 
@@ -526,7 +526,7 @@ export default function App() {
       .then((newImages) => {
         let transitioned = false;
         updateArticle(articleId, (prev) => {
-          const combined = [...prev.images, ...newImages].slice(0, 5);
+          const combined = [...prev.images, ...newImages].slice(0, 6);
           if (combined.length > 0 && !combined.some((img) => img.isPrimary)) {
             combined[0] = { ...combined[0], isPrimary: true };
           }

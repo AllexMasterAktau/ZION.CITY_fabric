@@ -84,13 +84,13 @@ export function CoverUploaderPanel({
                 <span className="font-mono text-[#9A6F1D] mr-1.5">04.</span>
               )}
               {variant === 'dashboard'
-                ? 'Загрузка обложек для выпуска дня (до 5 файлов)'
+                ? 'Загрузка обложек для выпуска дня (до 6 файлов)'
                 : 'Готовые обложки и визуалы'}
             </h2>
             <p className="text-xs text-[#52575C] mt-0.5">
               {variant === 'dashboard'
                 ? 'Синхронизируется с разделом «Карточка статьи» и Google Диском'
-                : 'Загрузите до 5 файлов — первая выбранная картинка станет главной'}
+                : 'Загрузите до 6 файлов — первая выбранная картинка станет главной'}
             </p>
           </div>
         </div>
@@ -122,7 +122,7 @@ export function CoverUploaderPanel({
           <StatusLabel status={article.status} />
 
           <span className="text-xs font-mono tabular-nums font-semibold text-[#9A6F1D]">
-            {article.images.length}/5
+            {article.images.length}/6
           </span>
         </div>
       </div>
@@ -153,7 +153,7 @@ export function CoverUploaderPanel({
           <Upload className="w-5 h-5 text-[#9A6F1D]" aria-hidden="true" />
         </div>
         <p className="text-sm font-semibold text-[#16181A]">
-          Перетащите сюда сразу до 5 картинок (PNG, JPG, WebP)
+          Перетащите сюда сразу до 6 картинок (PNG, JPG, WebP)
         </p>
         <p className="text-xs text-[#52575C] mt-1">
           Первая загруженная картинка автоматически станет главной обложкой выпуска
@@ -164,7 +164,7 @@ export function CoverUploaderPanel({
           className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] rounded-lg transition-colors whitespace-nowrap"
         >
           <ImageIcon className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
-          <span>Выбрать файлы (до 5 шт.)</span>
+          <span>Выбрать файлы (до 6 шт.)</span>
         </button>
       </div>
 
@@ -187,7 +187,7 @@ export function CoverUploaderPanel({
           <div
             className={
               variant === 'dashboard'
-                ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3'
+                ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3'
                 : 'grid grid-cols-1 sm:grid-cols-2 gap-3'
             }
           >

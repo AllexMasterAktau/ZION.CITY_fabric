@@ -251,7 +251,7 @@ export function normalizeSheetArticles(
           isPrimary: true,
           addedAt: new Date().toISOString(),
         });
-        images.splice(0, images.length, ...demoted.slice(0, 5));
+        images.splice(0, images.length, ...demoted.slice(0, 6));
       }
     }
 

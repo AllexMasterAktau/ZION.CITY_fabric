@@ -331,7 +331,7 @@ export function OverviewDashboard({
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center text-[#8B9299] gap-2 p-4 text-center">
                       <ImageIcon className="w-7 h-7" aria-hidden="true" />
-                      <span className="text-xs">Обложка не загружена (0/5)</span>
+                      <span className="text-xs">Обложка не загружена (0/6)</span>
                     </div>
                   )}
                 </div>
@@ -341,7 +341,7 @@ export function OverviewDashboard({
                   <span aria-hidden="true">·</span>
                   <span>{issueOfDay.date}</span>
                   <span aria-hidden="true">·</span>
-                  <span>Картинок: {issueOfDay.images.length}/5</span>
+                  <span>Картинок: {issueOfDay.images.length}/6</span>
                 </div>
 
                 <h3 className="text-ui-lg font-semibold text-[#16181A] leading-snug line-clamp-2">
