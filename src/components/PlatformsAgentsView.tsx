@@ -161,7 +161,7 @@ export function PlatformsAgentsView({
         </p>
       </form>
 
-      {/* 02. 13 Platforms Matrix */}
+      {/* 02. Platforms Matrix (15 active + 1 disabled) */}
       <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-[#E5E2DC]">
           <div className="flex items-start gap-2.5">
@@ -169,10 +169,10 @@ export function PlatformsAgentsView({
             <div>
               <h2 className="text-ui-lg font-semibold text-[#16181A]">
                 <span className="font-mono text-[#9A6F1D] mr-1.5">02.</span>
-                Площадки публикации ({scopedPlatforms.length})
+                Площадки публикации ({enabledCount} активных)
               </h2>
               <p className="text-xs text-[#52575C] mt-0.5">
-                Включено: <span className="font-mono tabular-nums text-[#16181A]">{enabledCount}</span> · API:{' '}
+                Активных: <span className="font-mono tabular-nums text-[#16181A]">{enabledCount}</span> · API:{' '}
                 <span className="font-mono tabular-nums text-[#16181A]">{apiCount}</span> · Вручную:{' '}
                 <span className="font-mono tabular-nums text-[#16181A]">{manualCount}</span>. Изменения сразу
                 обновляют сетку адаптаций.
@@ -196,7 +196,7 @@ export function PlatformsAgentsView({
             <tbody className="divide-y divide-[#E5E2DC] text-ui-sm">
               {scopedPlatforms.map((platform) => {
                 const statusText = !platform.enabled
-                  ? 'Отключена'
+                  ? 'Выключен'
                   : platform.mode === 'API'
                     ? 'API OK'
                     : 'Вручную';
@@ -205,7 +205,7 @@ export function PlatformsAgentsView({
                   <tr
                     key={platform.id}
                     className={`hover:bg-[#F6F4EF]/70 transition-colors ${
-                      !platform.enabled ? 'opacity-60' : ''
+                      !platform.enabled ? 'opacity-65' : ''
                     }`}
                   >
                     <td className="py-2.5 px-5">
@@ -231,7 +231,9 @@ export function PlatformsAgentsView({
                     <td className="py-2.5 px-4 font-mono text-xs text-[#52575C]">
                       {platform.lang}
                     </td>
-                    <td className="py-2.5 px-4 text-[#52575C]">{platform.mode}</td>
+                    <td className="py-2.5 px-4 text-[#52575C]">
+                      {platform.enabled ? platform.mode : 'Выключен'}
+                    </td>
                     <td className="py-2.5 px-4 text-[#52575C]">{platform.format}</td>
                     <td className="py-2.5 px-5 text-right">
                       <StatusLabel status={statusText} />

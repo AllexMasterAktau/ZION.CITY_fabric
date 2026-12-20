@@ -29,7 +29,7 @@ export function GuideView({ hasArticles, onNavigate }: GuideViewProps) {
       num: '01.',
       title: 'С чего начать (первый запуск)',
       Icon: Rocket,
-      text: 'Нажмите «Очистить данные» в правом верхнем углу дашборда «Обзор и статистика», чтобы убрать тестовые статьи. Затем откройте раздел «Площадки и агенты» и убедитесь, что галочками отмечены нужные каналы из 13 зарегистрированных (6 API: Google Blogger, Discord, Bluesky, Mastodon, LinkedIn, Facebook; 7 вручную: Habr, Пикабу, Reddit, Medium, Substack, X, Product Hunt).',
+      text: 'Нажмите «Очистить данные» в правом верхнем углу дашборда «Обзор и статистика», чтобы убрать тестовые статьи. Затем откройте раздел «Площадки и агенты» и убедитесь, что галочками отмечены нужные каналы из 15 активных (8 API: Google Blogger, Discord, Bluesky, Mastodon, Facebook, Dev.to, Telegraph, Tumblr; 7 вручную: Habr, Пикабу, Reddit, Medium, Substack, X (Twitter), Product Hunt; LinkedIn выключен).',
       actionLabel: 'Проверить площадки',
       targetSection: 'platforms',
     },
@@ -53,7 +53,7 @@ export function GuideView({ hasArticles, onNavigate }: GuideViewProps) {
       num: '04.',
       title: 'Проверки Humanizer, Анти-бан и публикация',
       Icon: Send,
-      text: 'В блоке «02. Мастер-статья (RU)» нажмите «Проверить на следы ИИ» (Humanizer) — инструмент локально подсветит стоп-фразы, посчитает длинные тире «—» и подскажет замены. Затем проверьте индикатор «05. Анти-бан (Compliance Check)»: если риск выше 3/10, автопубликация блокируется предупреждением. После проверки запустите автопостинг для 6 API-площадок (Google Blogger, Discord, Bluesky, Mastodon, LinkedIn, Facebook). Для 7 ручных площадок (Habr, Пикабу, Reddit, Medium, Substack, X, Product Hunt) нажмите «Копировать текст», опубликуйте со своего аккаунта и нажмите «Отметить вручную».',
+      text: 'В блоке «02. Мастер-статья (RU)» нажмите «Проверить на следы ИИ» (Humanizer) — инструмент локально подсветит стоп-фразы, посчитает длинные тире «—» и подскажет замены. Затем проверьте индикатор «05. Анти-бан (Compliance Check)»: если риск выше 3/10, автопубликация блокируется предупреждением. После проверки запустите автопостинг для 8 API-площадок (Google Blogger, Discord, Bluesky, Mastodon, Facebook, Dev.to, Telegraph, Tumblr). Для 7 ручных площадок (Habr, Пикабу, Reddit, Medium, Substack, X (Twitter), Product Hunt) нажмите «Копировать текст», опубликуйте со своего аккаунта и нажмите «Отметить вручную».',
       actionLabel: hasArticles ? 'Перейти к адаптациям' : 'Создать выпуск',
       targetSection: hasArticles ? 'article' : 'queue',
     },
@@ -69,7 +69,7 @@ export function GuideView({ hasArticles, onNavigate }: GuideViewProps) {
       num: '06.',
       title: 'Как следить за статистикой',
       Icon: BarChart3,
-      text: 'В разделе «Обзор и статистика» отображаются 4 главных счётчика (статьи, опубликованные посты, успех доставки API и количество постов, ждущих ручного посева), график за 7 дней «API vs Вручную» и текущий статус каждой из 13 зарегистрированных площадок.',
+      text: 'В разделе «Обзор и статистика» отображаются 4 главных счётчика (статьи, опубликованные посты, успех доставки API и количество постов, ждущих ручного посева), график за 7 дней «API vs Вручную» и текущий статус каждой из 15 активных площадок (и выключенного LinkedIn).',
       actionLabel: 'Открыть статистику',
       targetSection: 'overview',
     },
@@ -87,7 +87,7 @@ export function GuideView({ hasArticles, onNavigate }: GuideViewProps) {
           </h2>
           <p className="text-ui-sm text-[#52575C] mt-1 leading-relaxed">
             Пошаговый порядок ежедневного выпуска: от новой темы, проверок Humanizer / Анти-бан и
-            блока SEO/GEO до автопостинга на 6 API-каналах и ручного посева на 7 площадках.
+            блока SEO/GEO до автопостинга на 8 API-каналах и ручного посева на 7 площадках.
           </p>
         </div>
       </div>

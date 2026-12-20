@@ -2,7 +2,13 @@ import { AlertCircle, CheckCircle2, Clock, FileText, PauseCircle, Send } from 'l
 import type { ArticleStatus, PlatformDeliveryStatus } from '../types/pipeline';
 
 interface StatusLabelProps {
-  status: ArticleStatus | PlatformDeliveryStatus | 'API OK' | 'Вручную' | 'Отключена';
+  status:
+    | ArticleStatus
+    | PlatformDeliveryStatus
+    | 'API OK'
+    | 'Вручную'
+    | 'Отключена'
+    | 'Выключен';
   className?: string;
 }
 
@@ -48,6 +54,7 @@ export function StatusLabel({ status, className = '' }: StatusLabelProps) {
         </span>
       );
     case 'Отключена':
+    case 'Выключен':
       return (
         <span
           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#E2DDD4] bg-[#F6F4EF] text-ui-2xs font-medium text-[#52575C] whitespace-nowrap shrink-0 ${className}`}

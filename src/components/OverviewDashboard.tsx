@@ -89,6 +89,7 @@ export function OverviewDashboard({
       ? platforms
       : platforms.filter((p) => p.lang === globalLangFilter);
   const enabledPlatforms = scopedPlatforms.filter((p) => p.enabled);
+  const enabledManualCount = enabledPlatforms.filter((p) => p.mode === 'Вручную').length;
   const enabledMap = new Map(platforms.filter((p) => p.enabled).map((p) => [p.id, p]));
 
   const articlesThisMonth = monthlyBaselineArticles + articles.length;
@@ -213,7 +214,9 @@ export function OverviewDashboard({
         </div>
 
         <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
-          <p className="text-ui-sm font-medium text-[#52575C]">Ждут ручного посева (шт)</p>
+          <p className="text-ui-sm font-medium text-[#52575C]">
+            Ждут ручного посева ({enabledManualCount})
+          </p>
           <p
             className={`mt-2 text-2xl font-semibold font-mono tabular-nums ${
               pendingManualCount > 0 ? 'text-[#9A6F1D]' : 'text-[#047857]'
@@ -459,7 +462,7 @@ export function OverviewDashboard({
             <tbody className="divide-y divide-[#E5E2DC] text-ui-sm">
               {scopedPlatforms.map((platform) => {
                 const statusText = !platform.enabled
-                  ? 'Отключена'
+                  ? 'Выключен'
                   : platform.mode === 'API'
                     ? 'API OK'
                     : 'Вручную';
@@ -467,7 +470,7 @@ export function OverviewDashboard({
                   <tr
                     key={platform.id}
                     className={`hover:bg-[#F6F4EF]/70 transition-colors ${
-                      !platform.enabled ? 'opacity-55' : ''
+                      !platform.enabled ? 'opacity-65' : ''
                     }`}
                   >
                     <td className="py-2.5 px-5 font-medium text-[#16181A]">
@@ -482,7 +485,9 @@ export function OverviewDashboard({
                       </a>
                     </td>
                     <td className="py-2.5 px-4 font-mono text-xs text-[#52575C]">{platform.lang}</td>
-                    <td className="py-2.5 px-4 text-[#52575C]">{platform.mode}</td>
+                    <td className="py-2.5 px-4 text-[#52575C]">
+                      {platform.enabled ? platform.mode : 'Выключен'}
+                    </td>
                     <td className="py-2.5 px-4 text-[#52575C]">{platform.format}</td>
                     <td className="py-2.5 px-5 text-right">
                       <StatusLabel status={statusText} />
@@ -518,7 +523,7 @@ export function OverviewDashboard({
                 </h3>
                 <p className="mt-2 text-ui-sm leading-relaxed text-[#52575C]">
                   Вы уверены? Все тестовые статьи, загруженные обложки, адаптации и статистика на
-                  графике будут удалены. Список 13 площадок и системные промпты агентов
+                  графике будут удалены. Список 15 активных площадок и системные промпты агентов
                   сохранятся.
                 </p>
               </div>

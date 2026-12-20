@@ -9,7 +9,7 @@ import type {
 import { buildAdaptationsForArticle } from '../utils/adaptations';
 
 export const INITIAL_PLATFORMS: PlatformConfig[] = [
-  // API / Webhook (6)
+  // API / Webhook (8 active)
   {
     id: 'blogger',
     name: 'Google Blogger',
@@ -36,7 +36,7 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     url: 'https://bsky.app',
     lang: 'EN',
     mode: 'API',
-    format: 'Короткий анонс (до 300 симв.)',
+    format: 'Короткий анонс (до 300 симв.) + обложка',
     enabled: true,
     apiConnected: true,
   },
@@ -46,17 +46,7 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     url: 'https://mastodon.social',
     lang: 'EN',
     mode: 'API',
-    format: 'Toot с хэштегами (до 500 симв.)',
-    enabled: true,
-    apiConnected: true,
-  },
-  {
-    id: 'linkedin',
-    name: 'LinkedIn',
-    url: 'https://www.linkedin.com',
-    lang: 'EN',
-    mode: 'API',
-    format: 'Экспертный пост + вопрос',
+    format: 'Текст с хэштегами (до 500 симв.) + обложка',
     enabled: true,
     apiConnected: true,
   },
@@ -66,19 +56,49 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     url: 'https://www.facebook.com',
     lang: 'EN',
     mode: 'API',
-    format: 'Пост страницы + 1:1 / 16:9',
+    format: 'Страница ZION City Digital + фото-пост',
+    enabled: true,
+    apiConnected: true,
+  },
+  {
+    id: 'devto',
+    name: 'Dev.to',
+    url: 'https://dev.to',
+    lang: 'EN',
+    mode: 'API',
+    format: 'Статья Markdown + теги + обложка (1-клик импорт в Medium)',
+    enabled: true,
+    apiConnected: true,
+  },
+  {
+    id: 'telegraph',
+    name: 'Telegraph',
+    url: 'https://telegra.ph',
+    lang: 'EN',
+    mode: 'API',
+    format: 'SEO/GEO статья telegra.ph + обложка',
+    enabled: true,
+    apiConnected: true,
+  },
+  {
+    id: 'tumblr',
+    name: 'Tumblr',
+    url: 'https://www.tumblr.com/zioncity-app',
+    lang: 'EN',
+    mode: 'API',
+    format: 'Пост NPF zioncity-app + обложка + теги',
     enabled: true,
     apiConnected: true,
   },
 
-  // Manual 1-click (7)
+  // Manual 1-click (7 active)
   {
     id: 'habr',
     name: 'Habr',
     url: 'https://habr.com',
     lang: 'RU',
     mode: 'Вручную',
-    format: 'Тех. дискуссия (без капса)',
+    format: 'Тех. дискуссия (без спама)',
     enabled: true,
     apiConnected: false,
   },
@@ -98,7 +118,7 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     url: 'https://www.reddit.com',
     lang: 'EN',
     mode: 'Вручную',
-    format: 'Дискуссия в сабреддите (без капса)',
+    format: 'Дискуссия в сабреддите (без спама)',
     enabled: true,
     apiConnected: false,
   },
@@ -108,7 +128,7 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     url: 'https://medium.com',
     lang: 'EN',
     mode: 'Вручную',
-    format: 'Editorial лонгрид',
+    format: 'Полная статья (импорт с Dev.to)',
     enabled: true,
     apiConnected: false,
   },
@@ -124,7 +144,7 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
   },
   {
     id: 'x',
-    name: 'X',
+    name: 'X (Twitter)',
     url: 'https://x.com',
     lang: 'EN',
     mode: 'Вручную',
@@ -140,6 +160,18 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     mode: 'Вручную',
     format: 'Обновление продукта / дискуссия',
     enabled: true,
+    apiConnected: false,
+  },
+
+  // Disabled
+  {
+    id: 'linkedin',
+    name: 'LinkedIn',
+    url: 'https://www.linkedin.com',
+    lang: 'EN',
+    mode: 'API',
+    format: 'Экспертный пост + вопрос',
+    enabled: false,
     apiConnected: false,
   },
 ];

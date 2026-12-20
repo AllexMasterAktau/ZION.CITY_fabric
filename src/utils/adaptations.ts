@@ -129,6 +129,15 @@ export function generateAdaptationText(
     case 'facebook':
       return `${en.title}\n\n${en.lead}\n\nZION.CITY brings Family, Journal, Messenger, Mail, Calendar, and vetted Services into one calm digital city with zero ads and zero trackers.\n\nLearn more: ${utm}`;
 
+    case 'devto':
+      return `---\ntitle: "${en.title}"\npublished: true\ntags: privacy, architecture, webdev, calmtech\n---\n\n${en.lead}\n\n## Why we built it this way\n\n- ${en.bullets[0]}\n- ${en.bullets[1]}\n- ${en.bullets[2]}\n\n${en.discussionQuestion}\n\nExplore ZION.CITY: ${utm}`;
+
+    case 'telegraph':
+      return `${en.title}\n\n${en.lead}\n\nKey takeaways:\n• ${en.bullets[0]}\n• ${en.bullets[1]}\n• ${en.bullets[2]}\n\nFull ecosystem: ${utm}`;
+
+    case 'tumblr':
+      return `${en.title}\n\n${en.lead}\n\n• ${en.bullets[0]}\n• ${en.bullets[1]}\n\n#zioncity #privacybydefault #calmtech #digitalsovereignty\n${utm}`;
+
     case 'reddit':
       return `${en.title}\n\n${en.lead}\n\nIn ZION.CITY we are testing a "centralized profile, contextual modules" setup (Family, Journal, Services, Messenger, Mail, Calendar) with privacy by default, local encryption, and zero ad-tech.\n\n${en.discussionQuestion}\n\nProject link for context: ${utm}`;
 

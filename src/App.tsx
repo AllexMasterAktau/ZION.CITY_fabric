@@ -121,22 +121,32 @@ const NAV_ITEMS: { id: NavSection; label: string; breadcrumb: string; Icon: type
 
 const LANG_OPTIONS: ('RU' | 'EN' | 'Все')[] = ['RU', 'EN', 'Все'];
 
+const PLATFORM_SCHEMA_KEY = 'zion_city_platforms_v15';
+
 function loadSavedState(): PipelineState {
   const fallback = createInitialPipelineState();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return fallback;
+    if (!raw) {
+      window.localStorage.setItem(PLATFORM_SCHEMA_KEY, '1');
+      return fallback;
+    }
     const parsed = JSON.parse(raw) as Partial<PipelineState>;
     if (!Array.isArray(parsed.articles) || !Array.isArray(parsed.platforms)) {
+      window.localStorage.setItem(PLATFORM_SCHEMA_KEY, '1');
       return fallback;
     }
 
+    const isMigratedToV15 = window.localStorage.getItem(PLATFORM_SCHEMA_KEY) === '1';
     const savedPlatformMap = new Map(
       parsed.platforms.map((p) => [p.id, p])
     );
     const validIds = new Set(fallback.platforms.map((p) => p.id));
 
     const cleanPlatforms = fallback.platforms.map((canonical) => {
+      if (!isMigratedToV15) {
+        return { ...canonical };
+      }
       const saved = savedPlatformMap.get(canonical.id);
       if (!saved) return canonical;
       return {
@@ -149,6 +159,10 @@ function loadSavedState(): PipelineState {
       };
     });
 
+    if (!isMigratedToV15) {
+      window.localStorage.setItem(PLATFORM_SCHEMA_KEY, '1');
+    }
+
     const cleanArticles = parsed.articles.map((article) => {
       const nextAdaptations: typeof article.adaptations = {};
       for (const [pid, item] of Object.entries(article.adaptations || {})) {
@@ -156,10 +170,18 @@ function loadSavedState(): PipelineState {
           nextAdaptations[pid] = item;
         }
       }
-      return {
+      const hydratedArticle: ArticleItem = {
         ...article,
         adaptations: nextAdaptations,
       };
+      if (!isMigratedToV15) {
+        hydratedArticle.adaptations = buildAdaptationsForArticle(
+          hydratedArticle,
+          cleanPlatforms,
+          true
+        );
+      }
+      return hydratedArticle;
     });
 
     return {
@@ -1243,10 +1265,12 @@ export default function App() {
         <div className="p-3.5 border-t border-[#25282C]">
           <div className="px-3 py-2 rounded-lg bg-[#1E2125] border border-[#3D4248]/70 flex items-center justify-between gap-2">
             <span className="text-ui-2xs font-medium text-[#D1D5DB] whitespace-nowrap">
-              {state.monthlyBaselineArticles > 0 ? 'Демо-режим · RU / EN' : 'Рабочий режим · RU / EN'}
-            </span>
-            <span className="text-ui-2xs font-mono tabular-nums text-[#C89B3C]">
-              {state.platforms.filter((p) => p.enabled).length}
+              {state.monthlyBaselineArticles > 0
+                ? 'Демо-режим · RU / EN:'
+                : 'Рабочий режим · RU / EN:'}{' '}
+              <span className="font-mono tabular-nums text-[#C89B3C]">
+                {state.platforms.filter((p) => p.enabled).length}
+              </span>
             </span>
           </div>
         </div>
