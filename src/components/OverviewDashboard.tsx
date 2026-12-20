@@ -89,7 +89,7 @@ export function OverviewDashboard({
       ? platforms
       : platforms.filter((p) => p.lang === globalLangFilter);
   const enabledPlatforms = scopedPlatforms.filter((p) => p.enabled);
-  const enabledManualCount = enabledPlatforms.filter((p) => p.mode === 'Вручную').length;
+  const enabledApiCount = enabledPlatforms.filter((p) => p.mode === 'API').length;
   const enabledMap = new Map(platforms.filter((p) => p.enabled).map((p) => [p.id, p]));
 
   const articlesThisMonth = monthlyBaselineArticles + articles.length;
@@ -97,7 +97,6 @@ export function OverviewDashboard({
   let livePublishedPosts = 0;
   let apiTotalAttempted = 0;
   let apiSucceeded = 0;
-  let pendingManualCount = 0;
 
   for (const article of articles) {
     for (const [pid, adaptation] of Object.entries(article.adaptations)) {
@@ -107,26 +106,17 @@ export function OverviewDashboard({
 
       if (adaptation.deliveryStatus === 'Опубликовано') {
         livePublishedPosts += 1;
-      }
-
-      if (platform.mode === 'API') {
-        if (adaptation.deliveryStatus === 'Опубликовано') {
-          apiSucceeded += 1;
-          apiTotalAttempted += 1;
-        } else if (adaptation.deliveryStatus === 'Ошибка') {
-          apiTotalAttempted += 1;
-        }
-      } else {
-        if (adaptation.deliveryStatus !== 'Опубликовано' && article.status !== 'Новая') {
-          pendingManualCount += 1;
-        }
+        apiSucceeded += 1;
+        apiTotalAttempted += 1;
+      } else if (adaptation.deliveryStatus === 'Ошибка') {
+        apiTotalAttempted += 1;
       }
     }
   }
 
   const priorHistoryPosts = dailyHistory
     .slice(0, -1)
-    .reduce((sum, day) => sum + day.apiCount + day.manualCount, 0);
+    .reduce((sum, day) => sum + day.apiCount, 0);
   const totalPublishedPosts = priorHistoryPosts + livePublishedPosts;
 
   const apiSuccessRate =
@@ -215,16 +205,12 @@ export function OverviewDashboard({
 
         <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
           <p className="text-ui-sm font-medium text-[#52575C]">
-            Ждут ручного посева ({enabledManualCount})
+            Авто-каналов (API): {enabledApiCount}
           </p>
-          <p
-            className={`mt-2 text-2xl font-semibold font-mono tabular-nums ${
-              pendingManualCount > 0 ? 'text-[#9A6F1D]' : 'text-[#047857]'
-            }`}
-          >
-            {pendingManualCount}
+          <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#047857]">
+            {enabledApiCount}
           </p>
-          <p className="mt-1 text-xs text-[#52575C]">Форумы и блоги в 1 клик</p>
+          <p className="mt-1 text-xs text-[#52575C]">100% автоматизация</p>
         </div>
       </div>
 
@@ -257,10 +243,10 @@ export function OverviewDashboard({
               <div>
                 <h2 className="text-ui-lg font-semibold text-[#16181A]">
                   <span className="font-mono text-[#9A6F1D] mr-1.5">01.</span>
-                  Посев по дням: API vs Вручную
+                  Посев по дням (API / автопост)
                 </h2>
                 <p className="text-xs text-[#52575C] mt-0.5">
-                  Динамика публикаций по активным каналам за последние 7 дней
+                  Динамика автоматических публикаций по API за последние 7 дней
                 </p>
               </div>
             </div>
@@ -299,17 +285,10 @@ export function OverviewDashboard({
                 />
                 <Bar
                   dataKey="apiCount"
-                  name="API / вебхук"
+                  name="API / автопост"
                   fill="#181A1D"
                   radius={[4, 4, 0, 0]}
-                  barSize={20}
-                />
-                <Bar
-                  dataKey="manualCount"
-                  name="Вручную (1 клик)"
-                  fill="#C89B3C"
-                  radius={[4, 4, 0, 0]}
-                  barSize={20}
+                  barSize={26}
                 />
               </BarChart>
             </ResponsiveContainer>
@@ -461,11 +440,7 @@ export function OverviewDashboard({
             </thead>
             <tbody className="divide-y divide-[#E5E2DC] text-ui-sm">
               {scopedPlatforms.map((platform) => {
-                const statusText = !platform.enabled
-                  ? 'Выключен'
-                  : platform.mode === 'API'
-                    ? 'API OK'
-                    : 'Вручную';
+                const statusText = !platform.enabled ? 'Выключен' : 'API OK';
                 return (
                   <tr
                     key={platform.id}
@@ -523,7 +498,7 @@ export function OverviewDashboard({
                 </h3>
                 <p className="mt-2 text-ui-sm leading-relaxed text-[#52575C]">
                   Вы уверены? Все тестовые статьи, загруженные обложки, адаптации и статистика на
-                  графике будут удалены. Список 15 активных площадок и системные промпты агентов
+                  графике будут удалены. Список 8 API-площадок и системные промпты агентов
                   сохранятся.
                 </p>
               </div>

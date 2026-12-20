@@ -11,23 +11,6 @@ export function buildUtmUrl(targetUrl: string, platformId: string, articleId: st
   return `${cleanBase}${separator}utm_source=${encodeURIComponent(platformId)}&utm_campaign=${encodeURIComponent(articleId)}`;
 }
 
-function stripShoutyHeadline(headline: string): string {
-  return headline
-    .replace(/\?\!/g, '?')
-    .replace(/!/g, '')
-    .split(' ')
-    .map((word, index) => {
-      if (index === 0) {
-        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-      }
-      if (word === word.toUpperCase() && word.length > 2 && /[А-ЯA-Z]/.test(word)) {
-        return word.toLowerCase();
-      }
-      return word;
-    })
-    .join(' ');
-}
-
 function extractBodyParagraphs(masterText: string): string[] {
   return masterText
     .split(/\n{2,}/)
@@ -100,19 +83,11 @@ export function generateAdaptationText(
 ): string {
   const utm = buildUtmUrl(article.targetUrl, platform.id, article.id);
   const paragraphs = extractBodyParagraphs(article.masterArticleRu);
-  const firstPara = paragraphs[0] || article.thesis;
-  const calmHeadline = stripShoutyHeadline(article.headline);
   const en = buildEnglishHook(article);
 
   switch (platform.id) {
     case 'blogger':
       return `${article.headline}\n\n${paragraphs.slice(0, 3).join('\n\n')}\n\nГлавный принцип ZION.CITY — приватность по умолчанию, локальное шифрование и прямая связь без посредников.\n\nПерейти в экосистему: ${utm}`;
-
-    case 'habr':
-      return `${calmHeadline}\n\n${firstPara}\n\nТехнический и продуктовый контекст: вместо монолитной ленты с рекламными трекерами мы используем модель «Централизованный профиль + контекстные модули» с локальным шифрованием пользовательских данных и прозрачной репутацией без накруток.\n\nБудем рады конструктивной дискуссии в комментариях: какие архитектурные компромиссы вы видите в локально-ориентированных экосистемах?\n\nДетали проекта: ${utm}`;
-
-    case 'pikabu':
-      return `${article.headline}\n\nКоротко о наболевшем: ${firstPara}\n\nВ ZION.CITY сделали ставку на честную репутацию без накрученных звёзд, отсутствие рекламы и прямую связь между людьми. Без «эффективных» посредников.\n\nПочитать и обсудить: ${utm}`;
 
     case 'discord':
       return `**${en.title}**\n\n${en.lead}\n• ${en.bullets[0]}\n• ${en.bullets[1]}\n\nRead more & join the ZION.CITY community: ${utm}`;
@@ -122,9 +97,6 @@ export function generateAdaptationText(
 
     case 'mastodon':
       return `${en.title}\n\n${en.lead}\n\n• ${en.bullets[0]}\n• ${en.bullets[1]}\n\n#DigitalSovereignty #PrivacyByDefault #CalmTech\n${utm}`;
-
-    case 'linkedin':
-      return `${en.title}\n\n${en.lead}\n\nKey principles behind ZION.CITY's architecture:\n1. ${en.bullets[0]}\n2. ${en.bullets[1]}\n3. ${en.bullets[2]}\n\n${en.discussionQuestion}\n\nExplore ZION.CITY: ${utm}`;
 
     case 'facebook':
       return `${en.title}\n\n${en.lead}\n\nZION.CITY brings Family, Journal, Messenger, Mail, Calendar, and vetted Services into one calm digital city with zero ads and zero trackers.\n\nLearn more: ${utm}`;
@@ -137,21 +109,6 @@ export function generateAdaptationText(
 
     case 'tumblr':
       return `${en.title}\n\n${en.lead}\n\n• ${en.bullets[0]}\n• ${en.bullets[1]}\n\n#zioncity #privacybydefault #calmtech #digitalsovereignty\n${utm}`;
-
-    case 'reddit':
-      return `${en.title}\n\n${en.lead}\n\nIn ZION.CITY we are testing a "centralized profile, contextual modules" setup (Family, Journal, Services, Messenger, Mail, Calendar) with privacy by default, local encryption, and zero ad-tech.\n\n${en.discussionQuestion}\n\nProject link for context: ${utm}`;
-
-    case 'medium':
-      return `# ${en.title}\n\n${en.lead}\n\n- ${en.bullets[0]}\n- ${en.bullets[1]}\n- ${en.bullets[2]}\n\nRead the full blueprint and try ZION.CITY: ${utm}`;
-
-    case 'substack':
-      return `${en.title}\n\n${en.lead}\n\nToday's dispatch looks at why calm tech and digital sovereignty require rethinking how profiles, private journals, and local trust work together:\n\n• ${en.bullets[0]}\n• ${en.bullets[1]}\n• ${en.bullets[2]}\n\nRead on ZION.CITY: ${utm}`;
-
-    case 'x':
-      return `${en.title}\n\nNo ads. No trackers. No fake reviews.\n${utm}`;
-
-    case 'producthunt':
-      return `${en.title} — ZION.CITY unifies Family, Journal, Services, Messenger, Mail & Calendar with privacy by default and zero ad-tech. Check it out: ${utm}`;
 
     default:
       return `${platform.lang === 'RU' ? article.headline : en.title}\n\n${utm}`;

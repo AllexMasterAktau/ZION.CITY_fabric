@@ -62,7 +62,6 @@ export function PlatformsAgentsView({
 
   const enabledCount = scopedPlatforms.filter((p) => p.enabled).length;
   const apiCount = scopedPlatforms.filter((p) => p.enabled && p.mode === 'API').length;
-  const manualCount = scopedPlatforms.filter((p) => p.enabled && p.mode === 'Вручную').length;
 
   const isConnected = connectionStatus === 'connected' && Boolean(webAppUrl.trim());
 
@@ -161,7 +160,7 @@ export function PlatformsAgentsView({
         </p>
       </form>
 
-      {/* 02. Platforms Matrix (15 active + 1 disabled) */}
+      {/* 02. Platforms Matrix (8 API-only) */}
       <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-b border-[#E5E2DC]">
           <div className="flex items-start gap-2.5">
@@ -169,13 +168,13 @@ export function PlatformsAgentsView({
             <div>
               <h2 className="text-ui-lg font-semibold text-[#16181A]">
                 <span className="font-mono text-[#9A6F1D] mr-1.5">02.</span>
-                Площадки публикации ({enabledCount} активных)
+                Площадки публикации ({enabledCount} API)
               </h2>
               <p className="text-xs text-[#52575C] mt-0.5">
-                Активных: <span className="font-mono tabular-nums text-[#16181A]">{enabledCount}</span> · API:{' '}
-                <span className="font-mono tabular-nums text-[#16181A]">{apiCount}</span> · Вручную:{' '}
-                <span className="font-mono tabular-nums text-[#16181A]">{manualCount}</span>. Изменения сразу
-                обновляют сетку адаптаций.
+                Активных площадок:{' '}
+                <span className="font-mono tabular-nums text-[#16181A]">{enabledCount}</span> · API:{' '}
+                <span className="font-mono tabular-nums text-[#16181A]">{apiCount}</span> (100%
+                автоматизация). Изменения сразу обновляют сетку адаптаций.
               </p>
             </div>
           </div>
@@ -195,11 +194,7 @@ export function PlatformsAgentsView({
             </thead>
             <tbody className="divide-y divide-[#E5E2DC] text-ui-sm">
               {scopedPlatforms.map((platform) => {
-                const statusText = !platform.enabled
-                  ? 'Выключен'
-                  : platform.mode === 'API'
-                    ? 'API OK'
-                    : 'Вручную';
+                const statusText = !platform.enabled ? 'Выключен' : 'API OK';
 
                 return (
                   <tr

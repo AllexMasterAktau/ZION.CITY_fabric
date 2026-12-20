@@ -121,7 +121,7 @@ const NAV_ITEMS: { id: NavSection; label: string; breadcrumb: string; Icon: type
 
 const LANG_OPTIONS: ('RU' | 'EN' | 'Все')[] = ['RU', 'EN', 'Все'];
 
-const PLATFORM_SCHEMA_KEY = 'zion_city_platforms_v15';
+const PLATFORM_SCHEMA_KEY = 'zion_city_platforms_v8_api';
 
 function loadSavedState(): PipelineState {
   const fallback = createInitialPipelineState();
@@ -137,14 +137,14 @@ function loadSavedState(): PipelineState {
       return fallback;
     }
 
-    const isMigratedToV15 = window.localStorage.getItem(PLATFORM_SCHEMA_KEY) === '1';
+    const isMigratedToV8Api = window.localStorage.getItem(PLATFORM_SCHEMA_KEY) === '1';
     const savedPlatformMap = new Map(
       parsed.platforms.map((p) => [p.id, p])
     );
     const validIds = new Set(fallback.platforms.map((p) => p.id));
 
     const cleanPlatforms = fallback.platforms.map((canonical) => {
-      if (!isMigratedToV15) {
+      if (!isMigratedToV8Api) {
         return { ...canonical };
       }
       const saved = savedPlatformMap.get(canonical.id);
@@ -159,7 +159,7 @@ function loadSavedState(): PipelineState {
       };
     });
 
-    if (!isMigratedToV15) {
+    if (!isMigratedToV8Api) {
       window.localStorage.setItem(PLATFORM_SCHEMA_KEY, '1');
     }
 
@@ -174,7 +174,7 @@ function loadSavedState(): PipelineState {
         ...article,
         adaptations: nextAdaptations,
       };
-      if (!isMigratedToV15) {
+      if (!isMigratedToV8Api) {
         hydratedArticle.adaptations = buildAdaptationsForArticle(
           hydratedArticle,
           cleanPlatforms,
@@ -412,8 +412,8 @@ export default function App() {
 
     return state.dailyHistory.map((item, idx) =>
       idx === state.dailyHistory.length - 1
-        ? { ...item, apiCount: todayApi, manualCount: todayManual }
-        : item
+        ? { ...item, apiCount: todayApi, manualCount: 0 }
+        : { ...item, manualCount: 0 }
     );
   }, [state.articles, state.platforms, state.dailyHistory]);
 
@@ -1269,7 +1269,7 @@ export default function App() {
                 ? 'Демо-режим · RU / EN:'
                 : 'Рабочий режим · RU / EN:'}{' '}
               <span className="font-mono tabular-nums text-[#C89B3C]">
-                {state.platforms.filter((p) => p.enabled).length}
+                {state.platforms.filter((p) => p.enabled).length} API
               </span>
             </span>
           </div>

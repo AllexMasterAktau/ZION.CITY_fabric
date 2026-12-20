@@ -69,7 +69,7 @@ interface ArticleEditorViewProps {
   onNotify: (type: 'success' | 'warning' | 'error' | 'info', message: string) => void;
 }
 
-type AdaptationFilter = 'Все' | 'RU' | 'EN' | 'API' | 'Вручную';
+type AdaptationFilter = 'Все' | 'RU' | 'EN';
 type PromptMode = 'with_text' | 'text_free';
 
 const SHIELD_ICONS: { value: ShieldIconType; label: string; Icon: typeof Lock }[] = [
@@ -79,7 +79,7 @@ const SHIELD_ICONS: { value: ShieldIconType; label: string; Icon: typeof Lock }[
   { value: 'magnifying glass', label: 'Лупа', Icon: Search },
 ];
 
-const ADAPTATION_FILTERS: AdaptationFilter[] = ['Все', 'RU', 'EN', 'API', 'Вручную'];
+const ADAPTATION_FILTERS: AdaptationFilter[] = ['Все', 'RU', 'EN'];
 
 export function ArticleEditorView({
   article,
@@ -126,8 +126,7 @@ export function ArticleEditorView({
 
   const filteredPlatforms = enabledPlatforms.filter((p) => {
     if (adaptationFilter === 'Все') return true;
-    if (adaptationFilter === 'RU' || adaptationFilter === 'EN') return p.lang === adaptationFilter;
-    return p.mode === adaptationFilter;
+    return p.lang === adaptationFilter;
   });
 
   const handleCopy = async (key: string, text: string, label: string) => {
@@ -1130,51 +1129,36 @@ export function ArticleEditorView({
                       </span>
                     </button>
 
-                    {platform.mode === 'API' ? (
-                      <button
-                        type="button"
-                        disabled={compliance.isBlocked}
-                        title={
-                          compliance.isBlocked
-                            ? `Заблокировано: риск Анти-бан ${compliance.score}/10`
-                            : undefined
-                        }
-                        onClick={() => onPublishSinglePlatform(article.id, platform.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                          compliance.isBlocked
-                            ? 'text-[#9A6F1D] bg-[#C89B3C]/12 border border-[#C89B3C]/60 cursor-not-allowed'
-                            : isPublished
-                              ? 'text-[#047857] bg-[#047857]/10 border border-[#047857]/25 hover:bg-[#047857]/15'
-                              : 'text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35]'
-                        }`}
-                      >
-                        {compliance.isBlocked ? (
-                          <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                        ) : (
-                          <Send className="w-3 h-3" aria-hidden="true" />
-                        )}
-                        <span>
-                          {compliance.isBlocked
-                            ? 'Блок риска'
-                            : isPublished
-                              ? 'Повторить API'
-                              : 'Отправить сейчас'}
-                        </span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onPublishSinglePlatform(article.id, platform.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
-                          isPublished
-                            ? 'text-[#047857] border-[#047857]/30 bg-[#047857]/10 hover:bg-[#047857]/15'
-                            : 'text-[#9A6F1D] border-[#D5CFC5] bg-[#FFFFFF] hover:bg-[#F6F4EF]'
-                        }`}
-                      >
-                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{isPublished ? 'Отмечено ✓' : 'Отметить вручную'}</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      disabled={compliance.isBlocked}
+                      title={
+                        compliance.isBlocked
+                          ? `Заблокировано: риск Анти-бан ${compliance.score}/10`
+                          : undefined
+                      }
+                      onClick={() => onPublishSinglePlatform(article.id, platform.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                        compliance.isBlocked
+                          ? 'text-[#9A6F1D] bg-[#C89B3C]/12 border border-[#C89B3C]/60 cursor-not-allowed'
+                          : isPublished
+                            ? 'text-[#047857] bg-[#047857]/10 border border-[#047857]/25 hover:bg-[#047857]/15'
+                            : 'text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35]'
+                      }`}
+                    >
+                      {compliance.isBlocked ? (
+                        <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                      ) : (
+                        <Send className="w-3 h-3" aria-hidden="true" />
+                      )}
+                      <span>
+                        {compliance.isBlocked
+                          ? 'Блок риска'
+                          : isPublished
+                            ? 'Повторить API'
+                            : 'Отправить сейчас'}
+                      </span>
+                    </button>
                   </div>
                 </article>
               );

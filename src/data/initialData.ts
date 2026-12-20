@@ -9,7 +9,7 @@ import type {
 import { buildAdaptationsForArticle } from '../utils/adaptations';
 
 export const INITIAL_PLATFORMS: PlatformConfig[] = [
-  // API / Webhook (8 active)
+  // 100% API / Webhook automation (8)
   {
     id: 'blogger',
     name: 'Google Blogger',
@@ -66,7 +66,7 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     url: 'https://dev.to',
     lang: 'EN',
     mode: 'API',
-    format: 'Статья Markdown + теги + обложка (1-клик импорт в Medium)',
+    format: 'Статья Markdown + теги + обложка',
     enabled: true,
     apiConnected: true,
   },
@@ -90,90 +90,6 @@ export const INITIAL_PLATFORMS: PlatformConfig[] = [
     enabled: true,
     apiConnected: true,
   },
-
-  // Manual 1-click (7 active)
-  {
-    id: 'habr',
-    name: 'Habr',
-    url: 'https://habr.com',
-    lang: 'RU',
-    mode: 'Вручную',
-    format: 'Тех. дискуссия (без спама)',
-    enabled: true,
-    apiConnected: false,
-  },
-  {
-    id: 'pikabu',
-    name: 'Пикабу',
-    url: 'https://pikabu.ru',
-    lang: 'RU',
-    mode: 'Вручную',
-    format: 'История / разбор боли',
-    enabled: true,
-    apiConnected: false,
-  },
-  {
-    id: 'reddit',
-    name: 'Reddit',
-    url: 'https://www.reddit.com',
-    lang: 'EN',
-    mode: 'Вручную',
-    format: 'Дискуссия в сабреддите (без спама)',
-    enabled: true,
-    apiConnected: false,
-  },
-  {
-    id: 'medium',
-    name: 'Medium',
-    url: 'https://medium.com',
-    lang: 'EN',
-    mode: 'Вручную',
-    format: 'Полная статья (импорт с Dev.to)',
-    enabled: true,
-    apiConnected: false,
-  },
-  {
-    id: 'substack',
-    name: 'Substack',
-    url: 'https://substack.com',
-    lang: 'EN',
-    mode: 'Вручную',
-    format: 'Рассылка / эссе',
-    enabled: true,
-    apiConnected: false,
-  },
-  {
-    id: 'x',
-    name: 'X (Twitter)',
-    url: 'https://x.com',
-    lang: 'EN',
-    mode: 'Вручную',
-    format: 'Короткий пост / тред (до 280 симв.)',
-    enabled: true,
-    apiConnected: false,
-  },
-  {
-    id: 'producthunt',
-    name: 'Product Hunt',
-    url: 'https://www.producthunt.com/@zioncity_app',
-    lang: 'EN',
-    mode: 'Вручную',
-    format: 'Обновление продукта / дискуссия',
-    enabled: true,
-    apiConnected: false,
-  },
-
-  // Disabled
-  {
-    id: 'linkedin',
-    name: 'LinkedIn',
-    url: 'https://www.linkedin.com',
-    lang: 'EN',
-    mode: 'API',
-    format: 'Экспертный пост + вопрос',
-    enabled: false,
-    apiConnected: false,
-  },
 ];
 
 export const INITIAL_AGENT_PROMPTS: AgentPrompts = {
@@ -182,7 +98,7 @@ export const INITIAL_AGENT_PROMPTS: AgentPrompts = {
   editorArtDirector:
     'Ты — главный редактор и арт-директор ZION.CITY. Создавай кликбейтные заголовки с высокой открываемостью (до 90 символов), ударные хуки на обложку (2–4 слова ЗАГЛАВНЫМИ с ! или ?!), текст для щита-бейджа (2–4 слова) и 4 промпта на английском в стиле gritty grunge comic-realism YouTube thumbnail: глубокий тёмный гранж-фон, рваные неоновые мазки (#FFE600, #FF001E, #7DFF00, #00E5FF, #FF007A), мощное контровое свечение, искры, эмоциональная 3D-метафора. Для text-free версии добавляй completely text-free, no letters, no logos, no watermarks.',
   adapterRuEn:
-    'Ты — контент-стратег и локализатор RU/EN. Адаптируй мастер-статью под формат каждой площадки с UTM-меткой (?utm_source=...&utm_campaign=ID). Для Habr и Reddit убирай капс, «?!» и рекламный нажим — переводи в фактологическую дискуссию. Для EN-площадок делай живую локализацию (digital sovereignty, privacy by default, calm tech, zero ad-tech, fake reviews) вместо дословного перевода.',
+    'Ты — контент-стратег и локализатор RU/EN. Адаптируй мастер-статью под формат каждой из 8 автоматических API-площадок (Google Blogger, Discord, Bluesky, Mastodon, Facebook, Dev.to, Telegraph, Tumblr) с UTM-меткой (?utm_source=...&utm_campaign=ID). Для EN-площадок делай живую локализацию (digital sovereignty, privacy by default, calm tech, zero ad-tech, fake reviews) вместо дословного перевода.',
 };
 
 const rawArticles: ArticleItem[] = [
@@ -388,7 +304,7 @@ function hydrateInitialArticles(platforms: PlatformConfig[]): ArticleItem[] {
 
     if (article.id === 'A-014') {
       // Pre-mark 3 API channels as published today so the dashboard shows active daily progress,
-      // while leaving 3 API channels + 7 Manual channels ready for 1-click seeding!
+      // while leaving 5 API channels ready for 1-click seeding!
       const prePublished = new Set(['blogger', 'bluesky', 'mastodon']);
       const seededAdaptations: Record<string, PlatformAdaptation> = {};
       for (const [pid, item] of Object.entries(baseAdaptations)) {
@@ -408,12 +324,12 @@ function hydrateInitialArticles(platforms: PlatformConfig[]): ArticleItem[] {
 }
 
 export const INITIAL_DAILY_HISTORY: DailySeedingStat[] = [
-  { date: '2026-12-12', label: '12.12', apiCount: 5, manualCount: 6 },
-  { date: '2026-12-13', label: '13.12', apiCount: 6, manualCount: 5 },
-  { date: '2026-12-14', label: '14.12', apiCount: 4, manualCount: 7 },
-  { date: '2026-12-15', label: '15.12', apiCount: 6, manualCount: 6 },
-  { date: '2026-12-16', label: '16.12', apiCount: 5, manualCount: 6 },
-  { date: '2026-12-17', label: '17.12', apiCount: 6, manualCount: 7 },
+  { date: '2026-12-12', label: '12.12', apiCount: 7, manualCount: 0 },
+  { date: '2026-12-13', label: '13.12', apiCount: 8, manualCount: 0 },
+  { date: '2026-12-14', label: '14.12', apiCount: 6, manualCount: 0 },
+  { date: '2026-12-15', label: '15.12', apiCount: 8, manualCount: 0 },
+  { date: '2026-12-16', label: '16.12', apiCount: 7, manualCount: 0 },
+  { date: '2026-12-17', label: '17.12', apiCount: 8, manualCount: 0 },
   { date: '2026-12-18', label: '18.12', apiCount: 3, manualCount: 0 },
 ];
 
