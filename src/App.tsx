@@ -50,6 +50,7 @@ import {
   loadWebAppUrl,
   normalizeDistributionRecords,
   normalizeSheetArticles,
+  pickMostRelevantRelease,
   saveWebAppUrl,
   stripDataUrlPrefix,
   triggerScriptGenerate,
@@ -421,7 +422,7 @@ export default function App() {
   useEffect(() => {
     const initialUrl = loadWebAppUrl();
     if (initialUrl && isValidWebAppUrl(initialUrl)) {
-      void syncWithSheet(initialUrl);
+      void syncWithSheet(initialUrl, { silentSuccess: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -465,13 +466,8 @@ export default function App() {
   }, [state.articles, state.selectedArticleId]);
 
   const issueOfDay = useMemo(() => {
-    if (state.articles.length === 0) return undefined;
-    return (
-      state.articles.find((a) => a.id === 'A-014') ||
-      state.articles.find((a) => a.status === 'К публикации') ||
-      state.articles[0]
-    );
-  }, [state.articles]);
+    return pickMostRelevantRelease(state.articles, state.platforms, distributionRecords);
+  }, [state.articles, state.platforms, distributionRecords]);
 
   const openArticleCard = (articleId: string) => {
     setState((prev) => ({ ...prev, selectedArticleId: articleId }));

@@ -34,6 +34,7 @@ export function StatusLabel({ status, className = '' }: StatusLabelProps) {
         </span>
       );
     case 'Ждёт обложку':
+    case 'Нужна проверка':
     case 'Вручную':
     case 'Ожидает':
       return (

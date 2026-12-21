@@ -22,7 +22,14 @@ interface QueueViewProps {
 
 type StatusFilter = 'Все' | ArticleStatus;
 
-const FILTERS: StatusFilter[] = ['Все', 'Новая', 'Ждёт обложку', 'К публикации', 'Опубликовано'];
+const FILTERS: StatusFilter[] = [
+  'Все',
+  'Новая',
+  'Ждёт обложку',
+  'Нужна проверка',
+  'К публикации',
+  'Опубликовано',
+];
 
 export function QueueView({
   articles,

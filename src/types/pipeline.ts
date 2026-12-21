@@ -1,6 +1,11 @@
 export type NavSection = 'overview' | 'queue' | 'article' | 'platforms' | 'guide' | 'connection';
 
-export type ArticleStatus = 'Новая' | 'Ждёт обложку' | 'К публикации' | 'Опубликовано';
+export type ArticleStatus =
+  | 'Новая'
+  | 'Ждёт обложку'
+  | 'Нужна проверка'
+  | 'К публикации'
+  | 'Опубликовано';
 
 export type ShieldIconType = 'padlock' | 'handshake' | 'family' | 'magnifying glass';
 
@@ -81,6 +86,7 @@ export interface ArticleItem {
   shieldText: string;
   shieldIcon: ShieldIconType;
   masterArticleRu: string;
+  hasGeneratedText?: boolean;
   prompts: CoverPrompts;
   images: UploadedCoverImage[];
   adaptations: Record<string, PlatformAdaptation>;

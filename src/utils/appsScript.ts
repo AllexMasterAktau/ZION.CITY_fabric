@@ -83,6 +83,17 @@ function normalizeStatus(raw: unknown, hasImages: boolean): ArticleStatus {
     return 'К публикации';
   }
   if (
+    value === 'нужна проверка' ||
+    value === 'на проверке' ||
+    value === 'проверка' ||
+    value === 'needs_review' ||
+    value === 'need_review' ||
+    value === 'review' ||
+    value === 'check'
+  ) {
+    return 'Нужна проверка';
+  }
+  if (
     value === 'ждёт обложку' ||
     value === 'ждет обложку' ||
     value === 'pending_cover' ||
@@ -96,6 +107,206 @@ function normalizeStatus(raw: unknown, hasImages: boolean): ArticleStatus {
     return hasImages ? 'К публикации' : 'Новая';
   }
   return hasImages ? 'К публикации' : 'Новая';
+}
+
+const ENGLISH_MONTHS: Record<string, string> = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
+};
+
+function toLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getTodayIsoDate(): string {
+  return toLocalIsoDate(new Date());
+}
+
+export function parseDateToIso(raw?: string): string | null {
+  if (!raw) return null;
+  const clean = raw.trim();
+  if (!clean) return null;
+
+  // YYYY-MM-DD (optionally followed by time)
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:\b|T)/);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+  }
+
+  // DD.MM.YYYY
+  const ruMatch = clean.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (ruMatch) {
+    return `${ruMatch[3]}-${ruMatch[2].padStart(2, '0')}-${ruMatch[1].padStart(2, '0')}`;
+  }
+
+  // JS Date.toString() e.g. "Mon Dec 21 2026 13:00:00 GMT+0500 (...)"
+  // Extract calendar date directly so timezone differences don't shift the day.
+  const jsDateMatch = clean.match(
+    /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+(\d{4})\b/i
+  );
+  if (jsDateMatch) {
+    const month = ENGLISH_MONTHS[jsDateMatch[1].toLowerCase()];
+    if (month) {
+      return `${jsDateMatch[3]}-${month}-${jsDateMatch[2].padStart(2, '0')}`;
+    }
+  }
+
+  const parsed = new Date(clean);
+  if (!Number.isNaN(parsed.getTime())) {
+    return toLocalIsoDate(parsed);
+  }
+  return null;
+}
+
+export function formatRussianDate(raw?: string): string {
+  if (!raw) return '';
+  const iso = parseDateToIso(raw);
+  if (!iso) return raw.trim();
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return raw.trim();
+  const localDate = new Date(y, m - 1, d);
+  if (Number.isNaN(localDate.getTime())) return raw.trim();
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+    .format(localDate)
+    .replace(/\s*г\.?$/, '')
+    .trim();
+}
+
+export function extractReleaseNumber(id: string): number {
+  const match = id.match(/(\d+)/);
+  return match ? Number(match[1]) : 0;
+}
+
+export function getPublishedChannelCount(
+  article: ArticleItem,
+  platforms: PlatformConfig[],
+  distributionRecords: DistributionRecord[]
+): number {
+  const apiPlatforms = platforms.filter((p) => p.enabled && p.mode === 'API');
+  const articleKey = article.id.trim().toLowerCase();
+  const latestByPlatform = new Map<string, DistributionRecord>();
+  for (const record of distributionRecords) {
+    if (record.articleId.trim().toLowerCase() === articleKey) {
+      latestByPlatform.set(record.platformId, record);
+    }
+  }
+  let count = 0;
+  for (const platform of apiPlatforms) {
+    const dist = latestByPlatform.get(platform.id);
+    const adaptation = article.adaptations[platform.id];
+    const status = dist?.status || adaptation?.deliveryStatus || 'Ожидает';
+    if (status === 'Опубликовано') count += 1;
+  }
+  return count;
+}
+
+export function isArticleGenerated(article: ArticleItem): boolean {
+  if (typeof article.hasGeneratedText === 'boolean') {
+    if (article.hasGeneratedText) return true;
+    // Also allow statuses that inherently mean text is ready
+    return (
+      article.status === 'Ждёт обложку' ||
+      article.status === 'Нужна проверка' ||
+      article.status === 'К публикации' ||
+      article.status === 'Опубликовано'
+    );
+  }
+  if (
+    article.status === 'Ждёт обложку' ||
+    article.status === 'Нужна проверка' ||
+    article.status === 'К публикации' ||
+    article.status === 'Опубликовано'
+  ) {
+    return true;
+  }
+  const placeholder = `${article.topic}\n\n${article.thesis}`.trim();
+  const body = article.masterArticleRu.trim();
+  return body.length > 0 && body !== placeholder && body.length >= 60;
+}
+
+export function pickMostRelevantRelease(
+  articles: ArticleItem[],
+  platforms: PlatformConfig[],
+  distributionRecords: DistributionRecord[]
+): ArticleItem | undefined {
+  if (articles.length === 0) return undefined;
+
+  const totalChannels = Math.max(
+    platforms.filter((p) => p.enabled && p.mode === 'API').length,
+    8
+  );
+  const todayIso = getTodayIsoDate();
+
+  const meta = articles.map((article) => {
+    const publishedCount = getPublishedChannelCount(article, platforms, distributionRecords);
+    const generated = isArticleGenerated(article);
+    const dateIso = parseDateToIso(article.date);
+    const isToday = dateIso === todayIso;
+    const num = extractReleaseNumber(article.id);
+    const isActivePending =
+      article.status === 'Ждёт обложку' ||
+      article.status === 'Нужна проверка' ||
+      article.status === 'К публикации';
+    return {
+      article,
+      publishedCount,
+      generated,
+      dateIso,
+      isToday,
+      num,
+      isActivePending,
+    };
+  });
+
+  // Priority 1: Already has generated text AND published < totalChannels
+  const unfinishedGenerated = meta.filter(
+    (m) => m.generated && m.publishedCount < totalChannels
+  );
+  if (unfinishedGenerated.length > 0) {
+    unfinishedGenerated.sort((a, b) => {
+      if (a.isToday !== b.isToday) return a.isToday ? -1 : 1;
+      if (a.isActivePending !== b.isActivePending) return a.isActivePending ? -1 : 1;
+      return a.num - b.num;
+    });
+    return unfinishedGenerated[0].article;
+  }
+
+  // Priority 2: If all generated are already 8/8 -> release with today's date
+  const todayReleases = meta.filter((m) => m.isToday);
+  if (todayReleases.length > 0) {
+    todayReleases.sort((a, b) => b.num - a.num);
+    return todayReleases[0].article;
+  }
+
+  // Priority 3: Last by number already published release (e.g. Z-002)
+  const publishedReleases = meta.filter(
+    (m) => m.article.status === 'Опубликовано' || m.publishedCount > 0
+  );
+  if (publishedReleases.length > 0) {
+    publishedReleases.sort((a, b) => b.num - a.num);
+    return publishedReleases[0].article;
+  }
+
+  // Final fallback: highest release number
+  const byNumberDesc = [...meta].sort((a, b) => b.num - a.num);
+  return byNumberDesc[0]?.article || articles[0];
 }
 
 function normalizeShieldIcon(raw: unknown, fallback: ShieldIconType = 'padlock'): ShieldIconType {
@@ -146,10 +357,11 @@ export function normalizeSheetArticles(
       pickString(row, ['targetUrl', 'target_url', 'url', 'link', 'ссылка', 'Целевая ссылка']) ||
       existing?.targetUrl ||
       'https://zioncity.app';
-    const date =
+    const rawDate =
       pickString(row, ['date', 'publishDate', 'publish_date', 'дата', 'Дата']) ||
       existing?.date ||
       today;
+    const date = parseDateToIso(rawDate) || rawDate;
 
     const headline =
       pickString(row, [
@@ -179,19 +391,18 @@ export function normalizeSheetArticles(
       existing?.shieldIcon || 'padlock'
     );
 
+    const rawMasterArticle = pickString(row, [
+      'masterArticleRu',
+      'master_article_ru',
+      'articleText',
+      'article_text',
+      'body',
+      'content',
+      'текст',
+      'Статья',
+    ]);
     const masterArticleRu =
-      pickString(row, [
-        'masterArticleRu',
-        'master_article_ru',
-        'articleText',
-        'article_text',
-        'body',
-        'content',
-        'текст',
-        'Статья',
-      ]) ||
-      existing?.masterArticleRu ||
-      `${topic}\n\n${thesis}`;
+      rawMasterArticle || existing?.masterArticleRu || `${topic}\n\n${thesis}`;
 
     const rawPrompts =
       row.prompts && typeof row.prompts === 'object'
@@ -302,6 +513,16 @@ export function normalizeSheetArticles(
         defaultSeo.altDescriptions,
     };
 
+    const isReadyStatus =
+      status === 'Ждёт обложку' ||
+      status === 'Нужна проверка' ||
+      status === 'К публикации' ||
+      status === 'Опубликовано';
+    const hasGeneratedText =
+      Boolean(rawMasterArticle && rawMasterArticle.trim().length > 0) ||
+      Boolean(existing?.hasGeneratedText) ||
+      isReadyStatus;
+
     const article: ArticleItem = {
       id: rawId,
       date,
@@ -314,6 +535,7 @@ export function normalizeSheetArticles(
       shieldText,
       shieldIcon,
       masterArticleRu,
+      hasGeneratedText,
       prompts,
       images,
       adaptations: existing?.adaptations || {},
