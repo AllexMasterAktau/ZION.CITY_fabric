@@ -40,6 +40,18 @@ export interface PlatformAdaptation {
   text: string;
   deliveryStatus: PlatformDeliveryStatus;
   publishedAt?: string;
+  postUrl?: string;
+  error?: string;
+}
+
+export interface DistributionRecord {
+  articleId: string;
+  platformId: string;
+  platformName?: string;
+  status: PlatformDeliveryStatus;
+  postUrl?: string;
+  error?: string;
+  publishedAt?: string;
 }
 
 export interface SeoGeoData {

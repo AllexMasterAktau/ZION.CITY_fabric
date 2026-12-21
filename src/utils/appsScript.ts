@@ -1,7 +1,9 @@
 import type {
   ArticleItem,
   ArticleStatus,
+  DistributionRecord,
   PlatformConfig,
+  PlatformDeliveryStatus,
   ShieldIconType,
   UploadedCoverImage,
 } from '../types/pipeline';
@@ -336,14 +338,171 @@ async function parseAppsScriptJson<T>(res: Response): Promise<T> {
   }
 }
 
-export async function fetchSheetArticles(
-  webAppUrl: string
-): Promise<{ ok: boolean; articles?: unknown[]; error?: string }> {
+function isSafeHttpUrl(raw: string): boolean {
+  const clean = raw.trim();
+  if (!clean) return false;
+  try {
+    const parsed = new URL(clean);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function normalizePlatformId(raw: string): string {
+  const s = raw.trim().toLowerCase();
+  if (!s) return '';
+  if (s.includes('blogger')) return 'blogger';
+  if (s.includes('discord')) return 'discord';
+  if (s.includes('bluesky') || s.includes('bsky')) return 'bluesky';
+  if (s.includes('mastodon')) return 'mastodon';
+  if (s.includes('facebook') || s === 'fb') return 'facebook';
+  if (s.includes('dev.to') || s.includes('devto') || s === 'dev') return 'devto';
+  if (s.includes('telegraph') || s.includes('telegra.ph')) return 'telegraph';
+  if (s.includes('tumblr')) return 'tumblr';
+  return s.replace(/[^a-z0-9]/g, '');
+}
+
+function normalizeDeliveryStatus(raw: unknown): PlatformDeliveryStatus {
+  const value = String(raw ?? '').trim().toLowerCase();
+  if (
+    value === 'опубликовано' ||
+    value === 'published' ||
+    value === 'ok' ||
+    value === 'api ok' ||
+    value === 'success' ||
+    value === 'done' ||
+    value === 'sent' ||
+    value === 'отправлено' ||
+    value === 'готово' ||
+    value === 'true' ||
+    value === '200'
+  ) {
+    return 'Опубликовано';
+  }
+  if (
+    value.includes('ошибка') ||
+    value.includes('error') ||
+    value.includes('fail') ||
+    value === 'false' ||
+    value === 'blocked'
+  ) {
+    return 'Ошибка';
+  }
+  return 'Ожидает';
+}
+
+export function normalizeDistributionRecords(rawList: unknown[]): DistributionRecord[] {
+  const records: DistributionRecord[] = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const row = item as Record<string, unknown>;
+
+    const articleId =
+      pickString(row, [
+        'articleId',
+        'article_id',
+        'issueId',
+        'issue_id',
+        'releaseId',
+        'ID статьи',
+        'id_статьи',
+        'articleID',
+        'ID',
+        'id',
+      ]) || '';
+
+    const rawPlatform =
+      pickString(row, [
+        'platformId',
+        'platform_id',
+        'platform',
+        'channel',
+        'site',
+        'service',
+        'Площадка',
+        'площадка',
+        'name',
+      ]) || '';
+
+    const platformId = normalizePlatformId(rawPlatform);
+    if (!articleId || !platformId) continue;
+
+    const rawStatus =
+      row.status ??
+      row.deliveryStatus ??
+      row.delivery_status ??
+      row.state ??
+      row['Статус'] ??
+      row['статус'] ??
+      row.result;
+
+    const status = normalizeDeliveryStatus(rawStatus);
+
+    const candidateUrl =
+      pickString(row, [
+        'url',
+        'postUrl',
+        'link',
+        'post_url',
+        'publishedUrl',
+        'published_url',
+        'permalink',
+        'href',
+        'URL',
+        'Ссылка',
+        'ссылка',
+      ]) || '';
+    const postUrl = candidateUrl && isSafeHttpUrl(candidateUrl) ? candidateUrl : undefined;
+
+    const rawError =
+      pickString(row, [
+        'error',
+        'errorMessage',
+        'error_message',
+        'err',
+        'reason',
+        'Ошибка',
+        'ошибка',
+        'details',
+      ]) || undefined;
+
+    const publishedAt = pickString(row, [
+      'publishedAt',
+      'published_at',
+      'timestamp',
+      'updatedAt',
+      'date',
+      'Дата',
+      'дата',
+    ]);
+
+    records.push({
+      articleId,
+      platformId,
+      platformName: rawPlatform,
+      status,
+      postUrl,
+      error: status === 'Ошибка' ? rawError : undefined,
+      publishedAt,
+    });
+  }
+  return records;
+}
+
+export interface SheetGetResponse {
+  ok: boolean;
+  articles?: unknown[];
+  distribution?: unknown[];
+  error?: string;
+}
+
+export async function fetchSheetArticles(webAppUrl: string): Promise<SheetGetResponse> {
   const res = await fetch(webAppUrl.trim(), {
     method: 'GET',
     redirect: 'follow',
   });
-  return parseAppsScriptJson<{ ok: boolean; articles?: unknown[]; error?: string }>(res);
+  return parseAppsScriptJson<SheetGetResponse>(res);
 }
 
 export async function postAppsScript<T extends { ok: boolean; error?: string }>(

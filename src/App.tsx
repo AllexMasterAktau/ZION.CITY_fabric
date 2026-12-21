@@ -26,6 +26,7 @@ import {
 import type {
   AgentPrompts,
   ArticleItem,
+  DistributionRecord,
   NavSection,
   PipelineState,
   PlatformLang,
@@ -47,6 +48,7 @@ import {
   fetchSheetArticles,
   isValidWebAppUrl,
   loadWebAppUrl,
+  normalizeDistributionRecords,
   normalizeSheetArticles,
   saveWebAppUrl,
   stripDataUrlPrefix,
@@ -233,6 +235,7 @@ export default function App() {
   const [uploadingImageIds, setUploadingImageIds] = useState<Record<string, boolean>>({});
   const [uploadErrors, setUploadErrors] = useState<Record<string, string>>({});
   const [isPublishingApi, setIsPublishingApi] = useState(false);
+  const [distributionRecords, setDistributionRecords] = useState<DistributionRecord[]>([]);
   const [lastPublishReport, setLastPublishReport] = useState<{ ok: boolean; text: string } | null>(null);
 
   const fontScale = FONT_SCALES[fontStep] ?? 1;
@@ -302,12 +305,49 @@ export default function App() {
           );
         }
 
+        const parsedDistribution = Array.isArray(data.distribution)
+          ? normalizeDistributionRecords(data.distribution)
+          : null;
+
+        if (parsedDistribution) {
+          setDistributionRecords(parsedDistribution);
+        }
+
         setState((prev) => {
-          const normalized = normalizeSheetArticles(
+          let normalized = normalizeSheetArticles(
             data.articles as unknown[],
             prev.platforms,
             prev.articles
           );
+
+          if (parsedDistribution && parsedDistribution.length > 0) {
+            const distMap = new Map<string, DistributionRecord>();
+            for (const rec of parsedDistribution) {
+              distMap.set(`${rec.articleId.trim().toLowerCase()}::${rec.platformId}`, rec);
+            }
+            normalized = normalized.map((article) => {
+              const artKey = article.id.trim().toLowerCase();
+              const nextAdaptations = { ...article.adaptations };
+              for (const platform of prev.platforms) {
+                const rec = distMap.get(`${artKey}::${platform.id}`);
+                if (!rec) continue;
+                const existing = nextAdaptations[platform.id] || {
+                  platformId: platform.id,
+                  text: '',
+                  deliveryStatus: 'Ожидает' as const,
+                };
+                nextAdaptations[platform.id] = {
+                  ...existing,
+                  deliveryStatus: rec.status,
+                  postUrl: rec.postUrl ?? existing.postUrl,
+                  error: rec.error,
+                  publishedAt: rec.publishedAt ?? existing.publishedAt,
+                };
+              }
+              return { ...article, adaptations: nextAdaptations };
+            });
+          }
+
           const nextSelectedId = normalized.some((a) => a.id === prev.selectedArticleId)
             ? prev.selectedArticleId
             : normalized[0]?.id || '';
@@ -1146,6 +1186,8 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
+    setDistributionRecords([]);
+    setLastPublishReport(null);
     setState((prev) => ({
       ...prev,
       articles: [],
@@ -1394,11 +1436,16 @@ export default function App() {
               uploadErrors={uploadErrors}
               hasWebAppUrl={isValidWebAppUrl(webAppUrl)}
               isPublishingApi={isPublishingApi}
+              isSyncingSheet={isSyncingSheet}
+              distributionRecords={distributionRecords}
               lastPublishReport={lastPublishReport}
               onUploadImages={handleUploadImages}
               onSetPrimaryImage={handleSetPrimaryImage}
               onRemoveImage={handleRemoveImage}
               onPublishApi={handleRunApiSeeding}
+              onRefreshStatuses={(options) => {
+                void syncWithSheet(undefined, options);
+              }}
               onOpenArticle={openArticleCard}
               onOpenQueue={() => setActiveNav('queue')}
               onOpenPlatforms={() => setActiveNav('platforms')}

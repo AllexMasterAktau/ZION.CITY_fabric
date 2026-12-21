@@ -22,8 +22,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { ArticleItem, DailySeedingStat, PlatformConfig, PlatformLang } from '../types/pipeline';
+import type {
+  ArticleItem,
+  DailySeedingStat,
+  DistributionRecord,
+  PlatformConfig,
+  PlatformLang,
+} from '../types/pipeline';
 import { CoverUploaderPanel } from './CoverUploaderPanel';
+import { ReleaseDistributionPanel } from './ReleaseDistributionPanel';
 import { StatusLabel } from './StatusLabel';
 
 interface OverviewDashboardProps {
@@ -38,11 +45,14 @@ interface OverviewDashboardProps {
   uploadErrors: Record<string, string>;
   hasWebAppUrl: boolean;
   isPublishingApi: boolean;
+  isSyncingSheet: boolean;
+  distributionRecords: DistributionRecord[];
   lastPublishReport?: { ok: boolean; text: string } | null;
   onUploadImages: (articleId: string, files: File[]) => void;
   onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
   onRemoveImage: (articleId: string, imageId: string) => void;
   onPublishApi: (articleId: string) => void;
+  onRefreshStatuses: (options?: { silentSuccess?: boolean }) => void;
   onOpenArticle: (articleId: string) => void;
   onOpenQueue: () => void;
   onOpenPlatforms: () => void;
@@ -63,11 +73,14 @@ export function OverviewDashboard({
   uploadErrors,
   hasWebAppUrl,
   isPublishingApi,
+  isSyncingSheet,
+  distributionRecords,
   lastPublishReport,
   onUploadImages,
   onSetPrimaryImage,
   onRemoveImage,
   onPublishApi,
+  onRefreshStatuses,
   onOpenArticle,
   onOpenQueue,
   onOpenPlatforms,
@@ -216,22 +229,38 @@ export function OverviewDashboard({
 
       {/* Prominent Bulk Cover Uploader right below KPI cards */}
       {activeCoverArticle && (
-        <CoverUploaderPanel
-          variant="dashboard"
-          article={activeCoverArticle}
-          articles={articles}
-          onSelectArticle={(id) => setSelectedCoverArticleId(id)}
-          uploadingImageIds={uploadingImageIds}
-          uploadErrors={uploadErrors}
-          hasWebAppUrl={hasWebAppUrl}
-          isPublishingApi={isPublishingApi}
-          lastPublishReport={lastPublishReport}
-          onUploadImages={onUploadImages}
-          onSetPrimaryImage={onSetPrimaryImage}
-          onRemoveImage={onRemoveImage}
-          onPublishApi={onPublishApi}
-          onOpenConnection={onOpenConnection}
-        />
+        <>
+          <CoverUploaderPanel
+            variant="dashboard"
+            article={activeCoverArticle}
+            articles={articles}
+            onSelectArticle={(id) => {
+              setSelectedCoverArticleId(id);
+              if (hasWebAppUrl) {
+                onRefreshStatuses({ silentSuccess: true });
+              }
+            }}
+            uploadingImageIds={uploadingImageIds}
+            uploadErrors={uploadErrors}
+            hasWebAppUrl={hasWebAppUrl}
+            isPublishingApi={isPublishingApi}
+            lastPublishReport={lastPublishReport}
+            onUploadImages={onUploadImages}
+            onSetPrimaryImage={onSetPrimaryImage}
+            onRemoveImage={onRemoveImage}
+            onPublishApi={onPublishApi}
+            onOpenConnection={onOpenConnection}
+          />
+
+          <ReleaseDistributionPanel
+            article={activeCoverArticle}
+            platforms={platforms}
+            distributionRecords={distributionRecords}
+            isRefreshing={isSyncingSheet}
+            hasWebAppUrl={hasWebAppUrl}
+            onRefreshStatuses={() => onRefreshStatuses()}
+          />
+        </>
       )}
 
       {/* 2 Blocks in a row: ~65% Chart Left, ~35% Issue of the Day Right */}
