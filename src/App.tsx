@@ -1303,17 +1303,25 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Bottom Mode Badge */}
+        {/* Bottom Connection Status Badge */}
         <div className="p-3.5 border-t border-[#25282C]">
           <div className="px-3 py-2 rounded-lg bg-[#1E2125] border border-[#3D4248]/70 flex items-center justify-between gap-2">
-            <span className="text-ui-2xs font-medium text-[#D1D5DB] whitespace-nowrap">
-              {state.monthlyBaselineArticles > 0
-                ? 'Демо-режим · RU / EN:'
-                : 'Рабочий режим · RU / EN:'}{' '}
-              <span className="font-mono tabular-nums text-[#C89B3C]">
-                {state.platforms.filter((p) => p.enabled).length} API
+            {isValidWebAppUrl(webAppUrl) ? (
+              <span className="inline-flex items-center gap-1.5 text-ui-2xs font-medium text-[#D1D5DB] whitespace-nowrap">
+                <span className="text-[#10B981]" aria-hidden="true">
+                  ●
+                </span>
+                <span>Подключено ·</span>
+                <span className="font-mono tabular-nums text-[#C89B3C]">
+                  {state.platforms.filter((p) => p.enabled).length} API
+                </span>
               </span>
-            </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-ui-2xs font-medium text-[#8B9299] whitespace-nowrap">
+                <span aria-hidden="true">○</span>
+                <span>Не подключено</span>
+              </span>
+            )}
           </div>
         </div>
       </aside>

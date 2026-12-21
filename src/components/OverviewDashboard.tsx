@@ -3,12 +3,16 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
+  Check,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FileSpreadsheet,
-  Image as ImageIcon,
   Layers,
+  Loader2,
   Plus,
   RotateCcw,
+  Send,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -29,6 +33,7 @@ import type {
   PlatformConfig,
   PlatformLang,
 } from '../types/pipeline';
+import { evaluateComplianceRisk, getResolvedComplianceChecks } from '../utils/checks';
 import { CoverUploaderPanel } from './CoverUploaderPanel';
 import { ReleaseDistributionPanel } from './ReleaseDistributionPanel';
 import { StatusLabel } from './StatusLabel';
@@ -66,7 +71,6 @@ export function OverviewDashboard({
   platforms,
   dailyHistory,
   monthlyBaselineArticles,
-  issueOfDay,
   globalLangFilter,
   fontScale,
   uploadingImageIds,
@@ -90,12 +94,23 @@ export function OverviewDashboard({
 }: OverviewDashboardProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [selectedCoverArticleId, setSelectedCoverArticleId] = useState<string>('');
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const chartFontSize = Math.round(12 * fontScale);
 
-  const defaultCoverArticle =
-    articles.find((a) => a.status === 'Ждёт обложку') || issueOfDay || articles[0];
-  const activeCoverArticle =
-    articles.find((a) => a.id === selectedCoverArticleId) || defaultCoverArticle;
+  // Default automatically to the first release waiting for cover or ready to publish (never an old Published one)
+  const defaultRelease =
+    articles.find((a) => a.status === 'Ждёт обложку' || a.status === 'К публикации') ||
+    articles.find((a) => a.status !== 'Опубликовано') ||
+    articles[0];
+  const activeRelease =
+    articles.find((a) => a.id === selectedCoverArticleId) || defaultRelease;
+
+  const hasCover = Boolean(activeRelease && activeRelease.images.length > 0);
+  const compliance = activeRelease
+    ? evaluateComplianceRisk(activeRelease, getResolvedComplianceChecks(activeRelease))
+    : null;
+  const publishDisabled =
+    !activeRelease || !hasCover || Boolean(compliance?.isBlocked) || isPublishingApi;
 
   const scopedPlatforms =
     globalLangFilter === 'Все'
@@ -139,17 +154,21 @@ export function OverviewDashboard({
         ? 0
         : 100;
 
-  const primaryCover =
-    issueOfDay?.images.find((img) => img.isPrimary) || issueOfDay?.images[0] || null;
+  const handleSelectRelease = (id: string) => {
+    setSelectedCoverArticleId(id);
+    if (hasWebAppUrl) {
+      onRefreshStatuses({ silentSuccess: true });
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Top Action Bar for Overview */}
+    <div className="space-y-5">
+      {/* Slim Top Utility Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-[#52575C]">
           {articles.length === 0
-            ? 'Рабочая база очищена — добавьте первую реальную тему или верните пример.'
-            : `Выпусков в очереди и работе: ${articles.length} · Активных площадок: ${enabledPlatforms.length}`}
+            ? 'Очередь пуста — добавьте первую тему или синхронизируйтесь с Google Таблицей.'
+            : `Выпусков: ${articles.length} · Активных площадок: ${enabledPlatforms.length}`}
         </p>
 
         <div className="flex items-center gap-3 shrink-0">
@@ -173,73 +192,97 @@ export function OverviewDashboard({
         </div>
       </div>
 
-      {/* 4 KPI Cards in a row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
-          <p className="text-ui-sm font-medium text-[#52575C]">Статей за месяц</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16181A] font-mono tabular-nums">
-            {articlesThisMonth}
-          </p>
-          <p className="mt-1 text-xs text-[#52575C]">
-            В работе сейчас:{' '}
-            <span className="font-mono tabular-nums text-[#16181A]">{articles.length}</span>
-          </p>
-        </div>
+      {/* Main 4-Step Daily Pipeline */}
+      {activeRelease ? (
+        <div className="space-y-5">
+          {/* ШАГ 1 · Выпуск дня */}
+          <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E5E2DC]">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="w-4 h-4 text-[#9A6F1D] shrink-0" aria-hidden="true" />
+                <h2 className="text-ui-lg font-semibold text-[#16181A]">
+                  <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 1 ·</span>
+                  Выпуск дня
+                </h2>
+              </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
-          <p className="text-ui-sm font-medium text-[#52575C]">Постов опубликовано</p>
-          <p className="mt-2 text-2xl font-semibold text-[#16181A] font-mono tabular-nums">
-            {totalPublishedPosts}
-          </p>
-          <p className="mt-1 text-xs text-[#52575C]">
-            Активных площадок:{' '}
-            <span className="font-mono tabular-nums text-[#16181A]">
-              {enabledPlatforms.length}
-            </span>
-          </p>
-        </div>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <StatusLabel status={activeRelease.status} />
 
-        <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
-          <p className="text-ui-sm font-medium text-[#52575C]">Успех доставки API (%)</p>
-          <p
-            className={`mt-2 text-2xl font-semibold font-mono tabular-nums ${
-              apiTotalAttempted > 0 ? 'text-[#047857]' : 'text-[#52575C]'
-            }`}
-          >
-            {apiSuccessRate}%
-          </p>
-          <p className="mt-1 text-xs text-[#52575C]">
-            Доставлено:{' '}
-            <span className="font-mono tabular-nums text-[#16181A]">
-              {apiSucceeded}/{apiTotalAttempted || 0}
-            </span>
-          </p>
-        </div>
+                <button
+                  type="button"
+                  disabled={isSyncingSheet || !hasWebAppUrl}
+                  onClick={() => onRefreshStatuses()}
+                  title={
+                    hasWebAppUrl
+                      ? 'Загрузить свежие статьи и статусы из Google Таблицы (GET /exec)'
+                      : 'Сначала укажите ссылку /exec в разделе «Подключение»'
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-[#16181A] bg-[#FCFBFA] border border-[#D5CFC5] hover:bg-[#F6F4EF] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
+                >
+                  {isSyncingSheet ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#9A6F1D]" aria-hidden="true" />
+                      <span>Обновляется...</span>
+                    </>
+                  ) : (
+                    <span>↻ Обновить из таблицы</span>
+                  )}
+                </button>
+              </div>
+            </div>
 
-        <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
-          <p className="text-ui-sm font-medium text-[#52575C]">
-            Авто-каналов (API): {enabledApiCount}
-          </p>
-          <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#047857]">
-            {enabledApiCount}
-          </p>
-          <p className="mt-1 text-xs text-[#52575C]">100% автоматизация</p>
-        </div>
-      </div>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div className="flex-1 min-w-0 space-y-3">
+                <div>
+                  <label
+                    htmlFor="step1-release-select"
+                    className="block text-xs font-medium text-[#52575C] mb-1.5"
+                  >
+                    Выберите выпуск для работы
+                  </label>
+                  <select
+                    id="step1-release-select"
+                    value={activeRelease.id}
+                    onChange={(e) => handleSelectRelease(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm font-medium bg-[#FCFBFA] border border-[#D5CFC5] rounded-lg text-[#16181A] focus:outline-none focus:border-[#181A1D]"
+                  >
+                    {articles.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.id} · {item.status} · {item.headline}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-      {/* Prominent Bulk Cover Uploader right below KPI cards */}
-      {activeCoverArticle && (
-        <>
+                <div>
+                  <h3 className="text-base font-semibold text-[#16181A] leading-snug">
+                    {activeRelease.headline}
+                  </h3>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#52575C] font-mono tabular-nums">
+                    <span className="text-[#9A6F1D] font-semibold">{activeRelease.id}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeRelease.date}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Обложек: {activeRelease.images.length}/6</span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onOpenArticle(activeRelease.id)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#16181A] bg-[#FCFBFA] border border-[#D5CFC5] hover:border-[#181A1D] hover:bg-[#F6F4EF] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>Посмотреть текст и промпты →</span>
+              </button>
+            </div>
+          </section>
+
+          {/* ШАГ 2 · Загрузить обложки (1–6 шт.) */}
           <CoverUploaderPanel
             variant="dashboard"
-            article={activeCoverArticle}
-            articles={articles}
-            onSelectArticle={(id) => {
-              setSelectedCoverArticleId(id);
-              if (hasWebAppUrl) {
-                onRefreshStatuses({ silentSuccess: true });
-              }
-            }}
+            article={activeRelease}
             uploadingImageIds={uploadingImageIds}
             uploadErrors={uploadErrors}
             hasWebAppUrl={hasWebAppUrl}
@@ -250,259 +293,349 @@ export function OverviewDashboard({
             onRemoveImage={onRemoveImage}
             onPublishApi={onPublishApi}
             onOpenConnection={onOpenConnection}
+            hidePublishFooter
+            hideArticleSelect
           />
 
+          {/* ШАГ 3 · Отправить в постинг */}
+          <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Send className="w-4 h-4 text-[#9A6F1D] shrink-0" aria-hidden="true" />
+                <h2 className="text-ui-lg font-semibold text-[#16181A]">
+                  <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 3 ·</span>
+                  Отправить в постинг
+                </h2>
+              </div>
+              <p className="text-xs text-[#52575C]">
+                Отправит сразу на все 8 площадок после загрузки обложки
+              </p>
+            </div>
+
+            {!hasCover ? (
+              <div className="px-3.5 py-2 rounded-lg bg-[#C89B3C]/12 border border-[#C89B3C]/50 text-xs font-medium text-[#9A6F1D] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Сначала загрузите хотя бы одну обложку в «ШАГ 2» выше</span>
+              </div>
+            ) : compliance?.isBlocked ? (
+              <div className="px-3.5 py-2 rounded-lg bg-[#C89B3C]/12 border border-[#C89B3C]/50 text-xs font-medium text-[#9A6F1D] flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Автопубликация заблокирована проверкой Анти-бан: риск {compliance.score}/10 (нужно ≤ 3)
+                </span>
+              </div>
+            ) : (
+              <div className="text-xs font-medium text-[#047857] flex items-center gap-1.5">
+                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Выпуск {activeRelease.id} готов к автоматической публикации</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={publishDisabled}
+              onClick={() => onPublishApi(activeRelease.id)}
+              title={
+                !hasCover
+                  ? 'Сначала загрузите обложку'
+                  : compliance?.isBlocked
+                    ? `Автопубликация заблокирована: риск Анти-бан ${compliance.score}/10`
+                    : 'Опубликовать выпуск через API сразу на все 8 площадок'
+              }
+              className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 text-sm font-semibold text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
+            >
+              {isPublishingApi ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[#C89B3C]" aria-hidden="true" />
+              ) : (
+                <Send className="w-4 h-4 text-[#C89B3C]" aria-hidden="true" />
+              )}
+              <span>{isPublishingApi ? 'Публикация на 8 площадок...' : 'Опубликовать выпуск (API)'}</span>
+            </button>
+
+            {lastPublishReport && (
+              <div
+                role={lastPublishReport.ok ? 'status' : 'alert'}
+                className={`px-3.5 py-2.5 rounded-lg border text-xs font-medium flex items-start gap-2 ${
+                  lastPublishReport.ok
+                    ? 'bg-[#047857]/8 border-[#047857]/25 text-[#047857]'
+                    : 'bg-[#B42318]/8 border-[#B42318]/30 text-[#B42318]'
+                }`}
+              >
+                {lastPublishReport.ok ? (
+                  <Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                )}
+                <span>{lastPublishReport.text}</span>
+              </div>
+            )}
+          </section>
+
+          {/* ШАГ 4 · Результат публикаций */}
           <ReleaseDistributionPanel
-            article={activeCoverArticle}
+            article={activeRelease}
             platforms={platforms}
             distributionRecords={distributionRecords}
             isRefreshing={isSyncingSheet}
             hasWebAppUrl={hasWebAppUrl}
             onRefreshStatuses={() => onRefreshStatuses()}
           />
-        </>
-      )}
-
-      {/* 2 Blocks in a row: ~65% Chart Left, ~35% Issue of the Day Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-8 bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5 flex flex-col">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div className="flex items-start gap-2.5">
-              <BarChart3 className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
-              <div>
-                <h2 className="text-ui-lg font-semibold text-[#16181A]">
-                  <span className="font-mono text-[#9A6F1D] mr-1.5">01.</span>
-                  Посев по дням (API / автопост)
-                </h2>
-                <p className="text-xs text-[#52575C] mt-0.5">
-                  Динамика автоматических публикаций по API за последние 7 дней
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-mono tabular-nums text-[#52575C]">7 дней</span>
-          </div>
-
-          <div className="flex-1 min-h-[260px] w-full">
-            <ResponsiveContainer width="100%" height={270}>
-              <BarChart data={dailyHistory} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E2DC" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fill: '#52575C', fontSize: chartFontSize, fontFamily: 'IBM Plex Mono' }}
-                  axisLine={{ stroke: '#E2DDD4' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fill: '#52575C', fontSize: chartFontSize, fontFamily: 'IBM Plex Mono' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  cursor={{ fill: '#F6F4EF' }}
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    border: '1px solid #E2DDD4',
-                    borderRadius: '10px',
-                    fontSize: `${chartFontSize}px`,
-                    color: '#16181A',
-                  }}
-                />
-                <Legend
-                  wrapperStyle={{ fontSize: `${chartFontSize}px`, paddingTop: '8px' }}
-                  iconType="square"
-                />
-                <Bar
-                  dataKey="apiCount"
-                  name="API / автопост"
-                  fill="#181A1D"
-                  radius={[4, 4, 0, 0]}
-                  barSize={26}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
         </div>
-
-        {/* Issue of the Day */}
-        <div className="lg:col-span-4 bg-[#FCFBFA] border border-[#E2DDD4] rounded-[12px] p-5 flex flex-col justify-between">
-          {issueOfDay ? (
-            <>
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 className="text-ui-lg font-semibold text-[#16181A] inline-flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#9A6F1D]" aria-hidden="true" />
-                    <span>
-                      <span className="font-mono text-[#9A6F1D] mr-1">02.</span>
-                      Выпуск дня
-                    </span>
-                  </h2>
-                  <StatusLabel status={issueOfDay.status} />
-                </div>
-
-                <div className="aspect-video w-full rounded-[10px] overflow-hidden border border-[#E2DDD4] bg-[#141619] mb-3.5">
-                  {primaryCover ? (
-                    <img
-                      src={primaryCover.dataUrl}
-                      alt={issueOfDay.headline}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-[#8B9299] gap-2 p-4 text-center">
-                      <ImageIcon className="w-7 h-7" aria-hidden="true" />
-                      <span className="text-xs">Обложка не загружена (0/6)</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 text-xs text-[#52575C] font-mono tabular-nums mb-1.5">
-                  <span className="text-[#9A6F1D] font-medium">{issueOfDay.id}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{issueOfDay.date}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Картинок: {issueOfDay.images.length}/6</span>
-                </div>
-
-                <h3 className="text-ui-lg font-semibold text-[#16181A] leading-snug line-clamp-2">
-                  {issueOfDay.headline}
-                </h3>
-
-                <p className="mt-1.5 text-xs text-[#52575C] line-clamp-2">{issueOfDay.topic}</p>
-              </div>
-
+      ) : (
+        <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-10 text-center space-y-4">
+          <p className="text-base font-semibold text-[#16181A]">Список выпусков пуст</p>
+          <p className="text-xs text-[#52575C] max-w-md mx-auto leading-relaxed">
+            Добавьте первую тему в очереди, обновите данные из подключённой Google Таблицы или
+            восстановите пример.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={onOpenQueue}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4 text-[#C89B3C]" aria-hidden="true" />
+              <span>Добавить первую тему</span>
+            </button>
+            {hasWebAppUrl && (
               <button
                 type="button"
-                onClick={() => onOpenArticle(issueOfDay.id)}
-                className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] rounded-lg transition-colors whitespace-nowrap"
+                disabled={isSyncingSheet}
+                onClick={() => onRefreshStatuses()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap"
               >
-                <span>Перейти в карточку</span>
-                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>↻ Обновить из таблицы</span>
               </button>
-            </>
-          ) : (
-            <div className="h-full flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 className="text-ui-lg font-semibold text-[#16181A] inline-flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#9A6F1D]" aria-hidden="true" />
-                    <span>
-                      <span className="font-mono text-[#9A6F1D] mr-1">02.</span>
-                      Выпуск дня
-                    </span>
-                  </h2>
-                </div>
-                <div className="py-10 px-4 border border-dashed border-[#D5CFC5] rounded-[10px] bg-[#FFFFFF] text-center">
-                  <p className="text-sm font-medium text-[#16181A]">Список выпусков пуст</p>
-                  <p className="text-xs text-[#52575C] mt-1.5 leading-relaxed">
-                    Добавьте первую реальную тему статьи в очереди или восстановите тестовые
-                    данные для примера.
+            )}
+            <button
+              type="button"
+              onClick={onRestoreDemoData}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#9A6F1D]" aria-hidden="true" />
+              <span>Вернуть демо-данные</span>
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Collapsible Secondary Section: Statistics, Chart & Platforms */}
+      <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setAnalyticsOpen((prev) => !prev)}
+          aria-expanded={analyticsOpen}
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#FCFBFA] transition-colors"
+        >
+          <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-[#16181A]">
+            <BarChart3 className="w-4 h-4 text-[#9A6F1D] shrink-0" aria-hidden="true" />
+            <span>Статистика и график</span>
+          </span>
+          <span className="inline-flex items-center gap-2 text-xs text-[#52575C] whitespace-nowrap">
+            <span>{analyticsOpen ? 'Свернуть' : 'Развернуть'}</span>
+            {analyticsOpen ? (
+              <ChevronUp className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-4 h-4" aria-hidden="true" />
+            )}
+          </span>
+        </button>
+
+        {analyticsOpen && (
+          <div className="p-5 pt-4 border-t border-[#E5E2DC] space-y-5 bg-[#FCFBFA]">
+            {/* 4 KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
+                <p className="text-ui-sm font-medium text-[#52575C]">Статей за месяц</p>
+                <p className="mt-2 text-2xl font-semibold text-[#16181A] font-mono tabular-nums">
+                  {articlesThisMonth}
+                </p>
+                <p className="mt-1 text-xs text-[#52575C]">
+                  В работе сейчас:{' '}
+                  <span className="font-mono tabular-nums text-[#16181A]">{articles.length}</span>
+                </p>
+              </div>
+
+              <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
+                <p className="text-ui-sm font-medium text-[#52575C]">Постов опубликовано</p>
+                <p className="mt-2 text-2xl font-semibold text-[#16181A] font-mono tabular-nums">
+                  {totalPublishedPosts}
+                </p>
+                <p className="mt-1 text-xs text-[#52575C]">
+                  Активных площадок:{' '}
+                  <span className="font-mono tabular-nums text-[#16181A]">
+                    {enabledPlatforms.length}
+                  </span>
+                </p>
+              </div>
+
+              <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
+                <p className="text-ui-sm font-medium text-[#52575C]">Успех доставки API (%)</p>
+                <p
+                  className={`mt-2 text-2xl font-semibold font-mono tabular-nums ${
+                    apiTotalAttempted > 0 ? 'text-[#047857]' : 'text-[#52575C]'
+                  }`}
+                >
+                  {apiSuccessRate}%
+                </p>
+                <p className="mt-1 text-xs text-[#52575C]">
+                  Доставлено:{' '}
+                  <span className="font-mono tabular-nums text-[#16181A]">
+                    {apiSucceeded}/{apiTotalAttempted || 0}
+                  </span>
+                </p>
+              </div>
+
+              <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-4">
+                <p className="text-ui-sm font-medium text-[#52575C]">
+                  Авто-каналов (API): {enabledApiCount}
+                </p>
+                <p className="mt-2 text-2xl font-semibold font-mono tabular-nums text-[#047857]">
+                  {enabledApiCount}
+                </p>
+                <p className="mt-1 text-xs text-[#52575C]">100% автоматизация</p>
+              </div>
+            </div>
+
+            {/* 7-day API Chart */}
+            <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 className="text-ui-lg font-semibold text-[#16181A]">
+                    Посев по дням (API / автопост)
+                  </h3>
+                  <p className="text-xs text-[#52575C] mt-0.5">
+                    Динамика автоматических публикаций по API за последние 7 дней
                   </p>
                 </div>
+                <span className="text-xs font-mono tabular-nums text-[#52575C]">7 дней</span>
               </div>
 
-              <div className="mt-4 space-y-2">
-                <button
-                  type="button"
-                  onClick={onOpenQueue}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <Plus className="w-4 h-4 text-[#C89B3C]" aria-hidden="true" />
-                  <span>Добавить первую тему</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onRestoreDemoData}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#9A6F1D]" aria-hidden="true" />
-                  <span>Вернуть демо-данные</span>
-                </button>
+              <div className="min-h-[250px] w-full">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={dailyHistory} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E2DC" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fill: '#52575C', fontSize: chartFontSize, fontFamily: 'IBM Plex Mono' }}
+                      axisLine={{ stroke: '#E2DDD4' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fill: '#52575C', fontSize: chartFontSize, fontFamily: 'IBM Plex Mono' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: '#F6F4EF' }}
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2DDD4',
+                        borderRadius: '10px',
+                        fontSize: `${chartFontSize}px`,
+                        color: '#16181A',
+                      }}
+                    />
+                    <Legend
+                      wrapperStyle={{ fontSize: `${chartFontSize}px`, paddingTop: '8px' }}
+                      iconType="square"
+                    />
+                    <Bar
+                      dataKey="apiCount"
+                      name="API / автопост"
+                      fill="#181A1D"
+                      radius={[4, 4, 0, 0]}
+                      barSize={26}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Compact Platform Status Table */}
-      <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[#E5E2DC]">
-          <div className="flex items-start gap-2.5">
-            <Layers className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
-            <div>
-              <h2 className="text-ui-lg font-semibold text-[#16181A]">
-                <span className="font-mono text-[#9A6F1D] mr-1.5">03.</span>
-                Состояние площадок
-              </h2>
-              <p className="text-xs text-[#52575C]">
-                Каналы дистрибуции ({globalLangFilter === 'Все' ? 'RU и EN' : globalLangFilter}):{' '}
-                <span className="font-mono tabular-nums text-[#16181A]">
-                  {enabledPlatforms.length}
-                </span>{' '}
-                из{' '}
-                <span className="font-mono tabular-nums text-[#16181A]">
-                  {scopedPlatforms.length}
-                </span>
-              </p>
+            {/* Compact Platform Status Table */}
+            <div className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] overflow-hidden">
+              <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[#E5E2DC]">
+                <div className="flex items-start gap-2.5">
+                  <Layers className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
+                  <div>
+                    <h3 className="text-ui-lg font-semibold text-[#16181A]">
+                      Состояние площадок
+                    </h3>
+                    <p className="text-xs text-[#52575C]">
+                      Активных площадок:{' '}
+                      <span className="font-mono tabular-nums text-[#16181A]">
+                        {enabledPlatforms.length}
+                      </span>{' '}
+                      из{' '}
+                      <span className="font-mono tabular-nums text-[#16181A]">
+                        {scopedPlatforms.length}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenPlatforms}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#9A6F1D]" aria-hidden="true" />
+                  <span>Настроить площадки</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#E5E2DC] bg-[#FCFBFA] text-xs font-medium text-[#52575C]">
+                      <th className="py-2.5 px-5">Площадка</th>
+                      <th className="py-2.5 px-4">Язык</th>
+                      <th className="py-2.5 px-4">Режим</th>
+                      <th className="py-2.5 px-4">Формат</th>
+                      <th className="py-2.5 px-5 text-right">Статус</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E5E2DC] text-ui-sm">
+                    {scopedPlatforms.map((platform) => {
+                      const statusText = !platform.enabled ? 'Выключен' : 'API OK';
+                      return (
+                        <tr
+                          key={platform.id}
+                          className={`hover:bg-[#F6F4EF]/70 transition-colors ${
+                            !platform.enabled ? 'opacity-65' : ''
+                          }`}
+                        >
+                          <td className="py-2.5 px-5 font-medium text-[#16181A]">
+                            <a
+                              href={platform.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 hover:text-[#9A6F1D] transition-colors"
+                            >
+                              <span>{platform.name}</span>
+                              <ExternalLink className="w-3 h-3 text-[#52575C]" aria-hidden="true" />
+                            </a>
+                          </td>
+                          <td className="py-2.5 px-4 font-mono text-xs text-[#52575C]">
+                            {platform.lang}
+                          </td>
+                          <td className="py-2.5 px-4 text-[#52575C]">
+                            {platform.enabled ? platform.mode : 'Выключен'}
+                          </td>
+                          <td className="py-2.5 px-4 text-[#52575C]">{platform.format}</td>
+                          <td className="py-2.5 px-5 text-right">
+                            <StatusLabel status={statusText} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onOpenPlatforms}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-[#9A6F1D]" aria-hidden="true" />
-            <span>Настроить площадки</span>
-          </button>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#E5E2DC] bg-[#FCFBFA] text-xs font-medium text-[#52575C]">
-                <th className="py-2.5 px-5">Площадка</th>
-                <th className="py-2.5 px-4">Язык</th>
-                <th className="py-2.5 px-4">Режим</th>
-                <th className="py-2.5 px-4">Формат</th>
-                <th className="py-2.5 px-5 text-right">Статус</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E5E2DC] text-ui-sm">
-              {scopedPlatforms.map((platform) => {
-                const statusText = !platform.enabled ? 'Выключен' : 'API OK';
-                return (
-                  <tr
-                    key={platform.id}
-                    className={`hover:bg-[#F6F4EF]/70 transition-colors ${
-                      !platform.enabled ? 'opacity-65' : ''
-                    }`}
-                  >
-                    <td className="py-2.5 px-5 font-medium text-[#16181A]">
-                      <a
-                        href={platform.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 hover:text-[#9A6F1D] transition-colors"
-                      >
-                        <span>{platform.name}</span>
-                        <ExternalLink className="w-3 h-3 text-[#52575C]" aria-hidden="true" />
-                      </a>
-                    </td>
-                    <td className="py-2.5 px-4 font-mono text-xs text-[#52575C]">{platform.lang}</td>
-                    <td className="py-2.5 px-4 text-[#52575C]">
-                      {platform.enabled ? platform.mode : 'Выключен'}
-                    </td>
-                    <td className="py-2.5 px-4 text-[#52575C]">{platform.format}</td>
-                    <td className="py-2.5 px-5 text-right">
-                      <StatusLabel status={statusText} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+        )}
+      </section>
 
       {/* Custom Confirmation Modal (replaces browser confirm()) */}
       {confirmOpen && (

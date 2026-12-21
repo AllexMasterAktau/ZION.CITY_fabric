@@ -28,6 +28,8 @@ interface CoverUploaderPanelProps {
   onRemoveImage: (articleId: string, imageId: string) => void;
   onPublishApi: (articleId: string) => void;
   onOpenConnection?: () => void;
+  hidePublishFooter?: boolean;
+  hideArticleSelect?: boolean;
 }
 
 export function CoverUploaderPanel({
@@ -45,6 +47,8 @@ export function CoverUploaderPanel({
   onRemoveImage,
   onPublishApi,
   onOpenConnection,
+  hidePublishFooter = false,
+  hideArticleSelect = false,
 }: CoverUploaderPanelProps) {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -86,23 +90,32 @@ export function CoverUploaderPanel({
           <ImageIcon className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <h2 className="text-ui-lg font-semibold text-[#16181A]">
-              {variant === 'editor' && (
-                <span className="font-mono text-[#9A6F1D] mr-1.5">04.</span>
+              {variant === 'editor' ? (
+                <>
+                  <span className="font-mono text-[#9A6F1D] mr-1.5">04.</span>
+                  Готовые обложки и визуалы
+                </>
+              ) : (
+                <>
+                  <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 2 ·</span>
+                  Загрузить обложки (1–6 шт.)
+                </>
               )}
-              {variant === 'dashboard'
-                ? 'Загрузка обложек для выпуска дня (до 6 файлов)'
-                : 'Готовые обложки и визуалы'}
             </h2>
             <p className="text-xs text-[#52575C] mt-0.5">
               {variant === 'dashboard'
-                ? 'Синхронизируется с разделом «Карточка статьи» и Google Диском'
+                ? 'Перетащите файлы, выберите «★ Главная» и дождитесь «✓ 100% — Сохранено на Google Диск»'
                 : 'Загрузите до 6 файлов — первая выбранная картинка станет главной'}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {variant === 'dashboard' && articles && articles.length > 0 && onSelectArticle && (
+          {variant === 'dashboard' &&
+            !hideArticleSelect &&
+            articles &&
+            articles.length > 0 &&
+            onSelectArticle && (
             <div className="flex items-center gap-2">
               <label
                 htmlFor="dashboard-cover-article-select"
@@ -324,64 +337,68 @@ export function CoverUploaderPanel({
       </div>
 
       {/* Footer Publish Action */}
-      <div className="mt-4 pt-4 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-[#52575C]">
-          {!hasCover ? (
-            <span className="inline-flex items-center gap-1.5 text-[#9A6F1D] font-medium">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Сначала загрузите обложку</span>
-            </span>
-          ) : compliance.isBlocked ? (
-            <span className="inline-flex items-center gap-1.5 text-[#9A6F1D] font-medium">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Блок Анти-бан: риск {compliance.score}/10 (нужно ≤ 3)</span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-[#047857] font-medium">
-              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Обложка готова — выпуск можно публиковать по API</span>
-            </span>
-          )}
-        </div>
+      {!hidePublishFooter && (
+        <>
+          <div className="mt-4 pt-4 border-t border-[#E5E2DC] flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[#52575C]">
+              {!hasCover ? (
+                <span className="inline-flex items-center gap-1.5 text-[#9A6F1D] font-medium">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Сначала загрузите обложку</span>
+                </span>
+              ) : compliance.isBlocked ? (
+                <span className="inline-flex items-center gap-1.5 text-[#9A6F1D] font-medium">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Блок Анти-бан: риск {compliance.score}/10 (нужно ≤ 3)</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-[#047857] font-medium">
+                  <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Обложка готова — выпуск можно публиковать по API</span>
+                </span>
+              )}
+            </div>
 
-        <button
-          type="button"
-          disabled={publishDisabled}
-          onClick={() => onPublishApi(article.id)}
-          title={
-            !hasCover
-              ? 'Сначала загрузите обложку'
-              : compliance.isBlocked
-                ? `Автопубликация заблокирована: риск Анти-бан ${compliance.score}/10`
-                : 'Опубликовать выпуск через API'
-          }
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
-        >
-          {isPublishingApi ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C89B3C]" aria-hidden="true" />
-          ) : (
-            <Send className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
-          )}
-          <span>{isPublishingApi ? 'Публикация...' : 'Опубликовать выпуск (API)'}</span>
-        </button>
-      </div>
+            <button
+              type="button"
+              disabled={publishDisabled}
+              onClick={() => onPublishApi(article.id)}
+              title={
+                !hasCover
+                  ? 'Сначала загрузите обложку'
+                  : compliance.isBlocked
+                    ? `Автопубликация заблокирована: риск Анти-бан ${compliance.score}/10`
+                    : 'Опубликовать выпуск через API'
+              }
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
+            >
+              {isPublishingApi ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C89B3C]" aria-hidden="true" />
+              ) : (
+                <Send className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
+              )}
+              <span>{isPublishingApi ? 'Публикация...' : 'Опубликовать выпуск (API)'}</span>
+            </button>
+          </div>
 
-      {lastPublishReport && (
-        <div
-          role={lastPublishReport.ok ? 'status' : 'alert'}
-          className={`mt-3 px-3.5 py-2.5 rounded-lg border text-xs font-medium flex items-start gap-2 ${
-            lastPublishReport.ok
-              ? 'bg-[#047857]/8 border-[#047857]/25 text-[#047857]'
-              : 'bg-[#B42318]/8 border-[#B42318]/30 text-[#B42318]'
-          }`}
-        >
-          {lastPublishReport.ok ? (
-            <Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-          ) : (
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          {lastPublishReport && (
+            <div
+              role={lastPublishReport.ok ? 'status' : 'alert'}
+              className={`mt-3 px-3.5 py-2.5 rounded-lg border text-xs font-medium flex items-start gap-2 ${
+                lastPublishReport.ok
+                  ? 'bg-[#047857]/8 border-[#047857]/25 text-[#047857]'
+                  : 'bg-[#B42318]/8 border-[#B42318]/30 text-[#B42318]'
+              }`}
+            >
+              {lastPublishReport.ok ? (
+                <Check className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              )}
+              <span>{lastPublishReport.text}</span>
+            </div>
           )}
-          <span>{lastPublishReport.text}</span>
-        </div>
+        </>
       )}
     </section>
   );
