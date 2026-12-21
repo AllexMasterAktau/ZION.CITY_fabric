@@ -9,8 +9,18 @@ import {
   Star,
   Upload,
 } from 'lucide-react';
-import type { ArticleItem, UploadedCoverImage } from '../types/pipeline';
+import type {
+  ArticleItem,
+  CoverAspectRatio,
+  UploadedCoverImage,
+} from '../types/pipeline';
 import { evaluateComplianceRisk, getResolvedComplianceChecks } from '../utils/checks';
+import {
+  COVER_ASPECT_RATIOS,
+  getCoverAspectRatio,
+  getCoverHasText,
+  getCoverPlatformHint,
+} from '../utils/coverMeta';
 import { StatusLabel } from './StatusLabel';
 
 interface CoverUploaderPanelProps {
@@ -26,6 +36,11 @@ interface CoverUploaderPanelProps {
   onUploadImages: (articleId: string, files: File[]) => void;
   onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
   onRemoveImage: (articleId: string, imageId: string) => void;
+  onUpdateImageMeta?: (
+    articleId: string,
+    imageId: string,
+    patch: { aspectRatio?: CoverAspectRatio; hasText?: boolean }
+  ) => void;
   onPublishApi: (articleId: string) => void;
   onOpenConnection?: () => void;
   hidePublishFooter?: boolean;
@@ -45,6 +60,7 @@ export function CoverUploaderPanel({
   onUploadImages,
   onSetPrimaryImage,
   onRemoveImage,
+  onUpdateImageMeta,
   onPublishApi,
   onOpenConnection,
   hidePublishFooter = false,
@@ -221,7 +237,7 @@ export function CoverUploaderPanel({
           <div
             className={
               variant === 'dashboard'
-                ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3'
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5'
                 : 'grid grid-cols-1 sm:grid-cols-2 gap-3'
             }
           >
@@ -229,6 +245,9 @@ export function CoverUploaderPanel({
               const isUploadingThis = Boolean(uploadingImageIds[img.id]);
               const imageError = uploadErrors[img.id];
               const isOnDrive = Boolean(img.driveUrl);
+              const aspectRatio = getCoverAspectRatio(img);
+              const hasText = getCoverHasText(img);
+              const platformHint = getCoverPlatformHint(aspectRatio, hasText);
 
               return (
                 <div
@@ -252,9 +271,12 @@ export function CoverUploaderPanel({
                       <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-ui-2xs font-mono tabular-nums bg-[#141619]/80 text-[#FFFFFF]">
                         #{idx + 1}
                       </span>
+                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-ui-2xs font-mono font-semibold tabular-nums bg-[#141619]/85 border border-[#C89B3C]/60 text-[#C89B3C]">
+                        {aspectRatio}
+                      </span>
                     </div>
 
-                    <div className="p-2.5 space-y-1.5">
+                    <div className="p-2.5 space-y-2">
                       {img.isPrimary && (
                         <div className="inline-flex items-center gap-1 text-ui-2xs font-semibold text-[#9A6F1D]">
                           <span>★ Главная обложка</span>
@@ -262,6 +284,68 @@ export function CoverUploaderPanel({
                       )}
                       <p className="text-xs font-medium text-[#16181A] truncate" title={img.name}>
                         {img.name}
+                      </p>
+
+                      {/* Ratio badge/select + text toggle */}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <label className="sr-only" htmlFor={`cover-ratio-${img.id}`}>
+                          Формат обложки {img.name}
+                        </label>
+                        <select
+                          id={`cover-ratio-${img.id}`}
+                          value={aspectRatio}
+                          onChange={(e) =>
+                            onUpdateImageMeta?.(article.id, img.id, {
+                              aspectRatio: e.target.value as CoverAspectRatio,
+                            })
+                          }
+                          title="Формат обложки (определён автоматически по пропорциям)"
+                          className="px-2 py-1 text-[11px] font-mono font-semibold tabular-nums bg-[#F6F4EF] border border-[#D5CFC5] rounded-md text-[#16181A] focus:outline-none focus:border-[#181A1D]"
+                        >
+                          {COVER_ASPECT_RATIOS.map((ratioOpt) => (
+                            <option key={ratioOpt} value={ratioOpt}>
+                              {ratioOpt}
+                            </option>
+                          ))}
+                        </select>
+
+                        <div
+                          role="group"
+                          aria-label="Вариант текста на обложке"
+                          className="inline-flex items-center rounded-md border border-[#D5CFC5] bg-[#F6F4EF] p-0.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateImageMeta?.(article.id, img.id, { hasText: true })
+                            }
+                            className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                              hasText
+                                ? 'bg-[#181A1D] text-[#FFFFFF]'
+                                : 'text-[#52575C] hover:text-[#16181A]'
+                            }`}
+                          >
+                            С текстом
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateImageMeta?.(article.id, img.id, { hasText: false })
+                            }
+                            className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                              !hasText
+                                ? 'bg-[#181A1D] text-[#FFFFFF]'
+                                : 'text-[#52575C] hover:text-[#16181A]'
+                            }`}
+                          >
+                            Без текста
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Platform routing hint */}
+                      <p className="text-[11px] leading-snug text-[#52575C] bg-[#FCFBFA] border border-[#E5E2DC] rounded-md px-2 py-1">
+                        {platformHint}
                       </p>
 
                       {isUploadingThis ? (

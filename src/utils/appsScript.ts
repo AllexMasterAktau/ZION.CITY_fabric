@@ -431,6 +431,10 @@ export function normalizeSheetArticles(
         pickString(row, ['prompt_4_5', 'prompt4_5']) ||
         pickString(rawPrompts, ['prompt_4_5', 'prompt4_5']) ||
         fallbackPrompts.prompt_4_5,
+      prompt_youtube_16_9:
+        pickString(row, ['prompt_youtube_16_9', 'promptYoutube16_9', 'prompt_ctr_16_9']) ||
+        pickString(rawPrompts, ['prompt_youtube_16_9', 'promptYoutube16_9', 'prompt_ctr_16_9']) ||
+        fallbackPrompts.prompt_youtube_16_9,
       prompt_text_free_16_9:
         pickString(row, ['prompt_text_free_16_9', 'promptTextFree16_9']) ||
         pickString(rawPrompts, ['prompt_text_free_16_9', 'promptTextFree16_9']) ||
@@ -536,6 +540,7 @@ export function normalizeSheetArticles(
       shieldIcon,
       masterArticleRu,
       hasGeneratedText,
+      coverUrl: remoteCoverUrl || existing?.coverUrl,
       prompts,
       images,
       adaptations: existing?.adaptations || {},
@@ -750,6 +755,8 @@ export async function uploadCoverToDrive(
     mimeType: string;
     base64Data: string;
     isPrimary: boolean;
+    aspectRatio: '16:9' | '1:1' | '4:5';
+    hasText: boolean;
   }
 ): Promise<{ ok: boolean; url?: string; error?: string }> {
   return postAppsScript<{ ok: boolean; url?: string; error?: string }>(webAppUrl, {
@@ -759,6 +766,8 @@ export async function uploadCoverToDrive(
     mimeType: params.mimeType,
     base64Data: params.base64Data,
     isPrimary: params.isPrimary,
+    aspectRatio: params.aspectRatio,
+    hasText: params.hasText,
   });
 }
 

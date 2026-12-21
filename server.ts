@@ -64,11 +64,13 @@ async function startServer() {
         authorPrompt ? `Инструкция агента-автора: ${authorPrompt}` : "",
         editorPrompt ? `Инструкция арт-директора: ${editorPrompt}` : "",
         "ЖЕСТКИЕ ПРАВИЛА ДЛЯ ПРОМПТОВ ОБЛОЖЕК (EN):",
-        "- Все 4 промпта строго на английском языке, стиль: high-contrast gritty grunge comic-realism YouTube thumbnail poster.",
-        "- Используй глубокий тёмный гранж-фон, брызги краски, контровое свечение (intense rim light), искры, летящие частицы, яркие рваные мазки (#FFE600, #FF001E, #7DFF00, #00E5FF, #FF007A).",
-        "- Для prompt_16_9, prompt_1_1, prompt_4_5 включай массивную наклонную distressed-типографику (cover_text) и светящийся щит-бейдж в углу с иконкой (shield_icon) и текстом (shield_text).",
-        "- Для prompt_text_free_16_9 явно добавляй: completely text-free, no letters, no logos, no watermarks.",
-        "- СТОП-СЛОВА (НИКОГДА не используй ни одно из них): minimalist, pastel, muted, soft, serene, pale, calm, subtle, delicate, airy.",
+        "- Все промпты строго на английском языке, фирменный стиль: кинематографичный футуристичный постер-инфографика ZION.CITY (Split Contrast: проблема vs будущее), photorealistic 3D digital art.",
+        "- Палитра: глубокий сапфирово-синий (#061838–#0B3B8C), сияющий электрический циан (#00D4FF–#3CF2FF), тёплое закатное золото (#FFC83D); для стороны «проблемы» — тёмный грозовой серо-графитовый с редкими красными неоновыми тревожными акцентами.",
+        "- Композиция «До / После»: слева — тёмная напряжённая сцена боли/проблемы из темы статьи (перегруженный человек, трещины, шум, красный предупреждающий свет); справа/в центре — светлый солнечный футуристичный мегаполис у воды среди зелени, уверенные люди, устремлённые к горизонту, и сияющая голографическая голубая сфера / глобус с линиями связей.",
+        "- Фирменные акценты: полупрозрачные тёмно-синие стеклянные карточки (glassmorphism) с круглыми белыми линейными иконками в неоновых циановых/золотых кольцах (shield, people, globe, padlock, growth chart), volumetric sunbeams, golden rim light, cinematic lens flare.",
+        "- 4 формата: prompt_16_9 (1920x1080), prompt_1_1 (1080x1080), prompt_4_5 (1080x1350), prompt_youtube_16_9 (ultra-expressive high-contrast YouTube thumbnail с эмоциональной реакцией, ярким yellow/red brush banner hook, neon cyan screens и glowing directional arrows).",
+        "- Для prompt_text_free_16_9 обязательно добавляй в конец: no text, no letters, no watermarks, clean visual composition.",
+        "- ЗАПРЕЩЕНО: boring minimalism, pale pastel colors, blank white background, flat vector drawings.",
       ]
         .filter(Boolean)
         .join("\n");
@@ -111,19 +113,23 @@ async function startServer() {
               },
               prompt_16_9: {
                 type: "string",
-                description: "Промпт для 16:9 на английском в стиле grunge comic realism.",
+                description: "Wide 16:9 cinematic Split Contrast poster (1920x1080) на английском.",
               },
               prompt_1_1: {
                 type: "string",
-                description: "Промпт для 1:1 на английском в стиле grunge comic realism.",
+                description: "Balanced square 1:1 Split Contrast composition (1080x1080) на английском.",
               },
               prompt_4_5: {
                 type: "string",
-                description: "Промпт для 4:5 на английском в стиле grunge comic realism.",
+                description: "Vertical 4:5 Split Contrast poster composition (1080x1350) на английском.",
+              },
+              prompt_youtube_16_9: {
+                type: "string",
+                description: "Ultra-expressive high-contrast YouTube CTR thumbnail (1920x1080) с yellow/red brush banner hook, neon cyan screens и glowing directional arrows.",
               },
               prompt_text_free_16_9: {
                 type: "string",
-                description: "Универсальный промпт 16:9 без текста (completely text-free, no letters, no logos, no watermarks).",
+                description: "Универсальный промпт 16:9 без текста (no text, no letters, no watermarks, clean visual composition).",
               },
             },
             required: [
@@ -135,6 +141,7 @@ async function startServer() {
               "prompt_16_9",
               "prompt_1_1",
               "prompt_4_5",
+              "prompt_youtube_16_9",
               "prompt_text_free_16_9",
             ],
           },

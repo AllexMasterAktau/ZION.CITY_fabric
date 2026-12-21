@@ -24,12 +24,17 @@ import {
 import type {
   ArticleItem,
   ComplianceChecks,
+  CoverAspectRatio,
   PlatformConfig,
   PlatformLang,
   SeoGeoData,
   ShieldIconType,
   UploadedCoverImage,
 } from '../types/pipeline';
+import {
+  buildDeterministicCoverPrompts,
+  buildTextFreeVariant,
+} from '../utils/adaptations';
 import {
   analyzeAiTraces,
   evaluateComplianceRisk,
@@ -59,6 +64,11 @@ interface ArticleEditorViewProps {
   onUploadImages: (articleId: string, files: File[]) => void;
   onSetPrimaryImage: (articleId: string, imageId: string) => Promise<void>;
   onRemoveImage: (articleId: string, imageId: string) => void;
+  onUpdateImageMeta: (
+    articleId: string,
+    imageId: string,
+    patch: { aspectRatio?: CoverAspectRatio; hasText?: boolean }
+  ) => void;
   onResliceAdaptations: (articleId: string) => void;
   onAiAdaptPlatforms: (articleId: string) => Promise<void>;
   onAiRegenerateIssue: (articleId: string) => Promise<void>;
@@ -100,6 +110,7 @@ export function ArticleEditorView({
   onUploadImages,
   onSetPrimaryImage,
   onRemoveImage,
+  onUpdateImageMeta,
   onResliceAdaptations,
   onAiAdaptPlatforms,
   onAiRegenerateIssue,
@@ -150,48 +161,95 @@ export function ArticleEditorView({
     .split(/\s+/)
     .filter(Boolean).length;
 
-  const textFree11 = `${article.prompts.prompt_text_free_16_9} 1:1 square framing, centered focal subject, completely text-free, no letters, no logos, no watermarks.`;
-  const textFree45 = `${article.prompts.prompt_text_free_16_9} 4:5 vertical poster framing, strong vertical depth, completely text-free, no letters, no logos, no watermarks.`;
+  const fallbackPrompts = buildDeterministicCoverPrompts({
+    headline: article.headline,
+    coverText: article.coverText,
+    shieldText: article.shieldText,
+    shieldIcon: article.shieldIcon,
+    topic: article.topic,
+  });
+
+  const prompt169 = article.prompts.prompt_16_9 || fallbackPrompts.prompt_16_9;
+  const prompt11 = article.prompts.prompt_1_1 || fallbackPrompts.prompt_1_1;
+  const prompt45 = article.prompts.prompt_4_5 || fallbackPrompts.prompt_4_5;
+  const promptYoutube169 =
+    article.prompts.prompt_youtube_16_9 || fallbackPrompts.prompt_youtube_16_9;
 
   const promptSlots =
     promptMode === 'with_text'
       ? [
           {
             key: '16_9',
-            label: '16:9 (главная обложка)',
-            value: article.prompts.prompt_16_9,
+            label: '16:9 · Горизонтальная (Blogger, Dev.to, Telegraph, Discord, Bluesky)',
+            ratioHint: '1920x1080',
+            value: prompt169,
             editableField: 'prompt_16_9' as const,
           },
           {
             key: '1_1',
-            label: '1:1 (квадрат для соцсетей)',
-            value: article.prompts.prompt_1_1,
+            label: '1:1 · Квадрат (Facebook, Mastodon, Tumblr)',
+            ratioHint: '1080x1080',
+            value: prompt11,
             editableField: 'prompt_1_1' as const,
           },
           {
             key: '4_5',
-            label: '4:5 (вертикальный постер/иллюстрация)',
-            value: article.prompts.prompt_4_5,
+            label: '4:5 · Вертикальная (Мобильная лента / постер)',
+            ratioHint: '1080x1350',
+            value: prompt45,
             editableField: 'prompt_4_5' as const,
+          },
+          {
+            key: 'yt_16_9',
+            label: '16:9 · Кликбейтный YouTube-вариант (высокий CTR)',
+            ratioHint: '1920x1080',
+            value: promptYoutube169,
+            editableField: 'prompt_youtube_16_9' as const,
           },
         ]
       : [
           {
             key: 'tf_16_9',
-            label: '16:9 (универсальный без текста)',
-            value: article.prompts.prompt_text_free_16_9,
-            editableField: 'prompt_text_free_16_9' as const,
+            label: '16:9 · Горизонтальная (Blogger, Dev.to, Telegraph, Discord, Bluesky)',
+            ratioHint: '1920x1080',
+            value: buildTextFreeVariant(
+              article.prompts.prompt_text_free_16_9 || prompt169,
+              'ratio 1920x1080',
+              fallbackPrompts.prompt_text_free_16_9
+            ),
+            editableField: null,
           },
           {
             key: 'tf_1_1',
-            label: '1:1 (универсальный без текста)',
-            value: textFree11,
+            label: '1:1 · Квадрат (Facebook, Mastodon, Tumblr)',
+            ratioHint: '1080x1080',
+            value: buildTextFreeVariant(
+              prompt11,
+              'balanced square 1:1 composition, ratio 1080x1080',
+              fallbackPrompts.prompt_1_1
+            ),
             editableField: null,
           },
           {
             key: 'tf_4_5',
-            label: '4:5 (универсальный без текста)',
-            value: textFree45,
+            label: '4:5 · Вертикальная (Мобильная лента / постер)',
+            ratioHint: '1080x1350',
+            value: buildTextFreeVariant(
+              prompt45,
+              'vertical 4:5 poster composition, ratio 1080x1350',
+              fallbackPrompts.prompt_4_5
+            ),
+            editableField: null,
+          },
+          {
+            key: 'tf_yt_16_9',
+            label: '16:9 · Кликбейтный YouTube-вариант (высокий CTR)',
+            ratioHint: '1920x1080',
+            value: buildTextFreeVariant(
+              promptYoutube169,
+              'wide 16:9 thumbnail, ratio 1920x1080',
+              fallbackPrompts.prompt_youtube_16_9
+            ),
             editableField: null,
           },
         ];
@@ -652,10 +710,10 @@ export function ArticleEditorView({
                 <div>
                   <h2 className="text-ui-lg font-semibold text-[#16181A]">
                     <span className="font-mono text-[#9A6F1D] mr-1.5">03.</span>
-                    Промпты для генерации обложек (3 формата)
+                    Промпты для генерации обложек (4 формата)
                   </h2>
                   <p className="text-xs text-[#52575C] mt-0.5">
-                    Высококонтрастный гранж-стиль ZION.CITY для ChatGPT / AI Studio
+                    Кинематографичный постер-инфографика ZION.CITY (Split Contrast: проблема vs будущее)
                   </p>
                 </div>
               </div>
@@ -689,12 +747,17 @@ export function ArticleEditorView({
             <div className="divide-y divide-[#E5E2DC]">
               {promptSlots.map((slot, idx) => (
                 <div key={slot.key} className={idx === 0 ? 'pb-4' : 'py-4 last:pb-0'}>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-xs font-semibold text-[#16181A]">{slot.label}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="text-xs font-semibold text-[#16181A]">{slot.label}</span>
+                      <span className="text-[11px] font-mono text-[#8B9299] tabular-nums">
+                        {slot.ratioHint}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => handleCopy(`prompt-${slot.key}`, slot.value, `Промпт ${slot.label}`)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-md transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       {copiedKey === `prompt-${slot.key}` ? (
                         <Check className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
@@ -706,7 +769,7 @@ export function ArticleEditorView({
                   </div>
 
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={slot.value}
                     readOnly={!slot.editableField}
                     onChange={(e) => {
@@ -744,6 +807,7 @@ export function ArticleEditorView({
             onUploadImages={onUploadImages}
             onSetPrimaryImage={onSetPrimaryImage}
             onRemoveImage={onRemoveImage}
+            onUpdateImageMeta={onUpdateImageMeta}
             onPublishApi={onRunApiSeeding}
             onOpenConnection={onOpenConnection}
           />

@@ -24,6 +24,8 @@ export interface PlatformConfig {
   apiConnected: boolean;
 }
 
+export type CoverAspectRatio = '16:9' | '1:1' | '4:5';
+
 export interface UploadedCoverImage {
   id: string;
   name: string;
@@ -31,12 +33,15 @@ export interface UploadedCoverImage {
   driveUrl?: string;
   isPrimary: boolean;
   addedAt: string;
+  aspectRatio?: CoverAspectRatio;
+  hasText?: boolean;
 }
 
 export interface CoverPrompts {
   prompt_16_9: string;
   prompt_1_1: string;
   prompt_4_5: string;
+  prompt_youtube_16_9?: string;
   prompt_text_free_16_9: string;
 }
 
@@ -87,6 +92,7 @@ export interface ArticleItem {
   shieldIcon: ShieldIconType;
   masterArticleRu: string;
   hasGeneratedText?: boolean;
+  coverUrl?: string;
   prompts: CoverPrompts;
   images: UploadedCoverImage[];
   adaptations: Record<string, PlatformAdaptation>;

@@ -26,6 +26,7 @@ import {
 import type {
   AgentPrompts,
   ArticleItem,
+  CoverAspectRatio,
   DistributionRecord,
   NavSection,
   PipelineState,
@@ -38,6 +39,12 @@ import {
   buildAdaptationsForArticle,
   buildDeterministicCoverPrompts,
 } from './utils/adaptations';
+import {
+  detectAspectRatioFromDataUrl,
+  detectHasTextFromFileName,
+  getCoverAspectRatio,
+  getCoverHasText,
+} from './utils/coverMeta';
 import {
   buildDefaultSeoGeo,
   DEFAULT_COMPLIANCE_CHECKS,
@@ -125,6 +132,7 @@ const NAV_ITEMS: { id: NavSection; label: string; breadcrumb: string; Icon: type
 const LANG_OPTIONS: ('RU' | 'EN' | 'Все')[] = ['RU', 'EN', 'Все'];
 
 const PLATFORM_SCHEMA_KEY = 'zion_city_platforms_v8_api';
+const PROMPT_STYLE_SCHEMA_KEY = 'zion_city_prompts_v2_split_contrast';
 
 function loadSavedState(): PipelineState {
   const fallback = createInitialPipelineState();
@@ -187,10 +195,43 @@ function loadSavedState(): PipelineState {
       return hydratedArticle;
     });
 
+    const isMigratedToSplitContrast =
+      window.localStorage.getItem(PROMPT_STYLE_SCHEMA_KEY) === '1';
+    if (!isMigratedToSplitContrast) {
+      window.localStorage.setItem(PROMPT_STYLE_SCHEMA_KEY, '1');
+    }
+
+    const migratedArticles = cleanArticles.map((article) => {
+      if (isMigratedToSplitContrast) return article;
+      const oldStyle =
+        /grunge comic-realism/i.test(article.prompts?.prompt_16_9 || '') ||
+        !article.prompts?.prompt_youtube_16_9;
+      if (!oldStyle) return article;
+      return {
+        ...article,
+        prompts: buildDeterministicCoverPrompts({
+          headline: article.headline,
+          coverText: article.coverText,
+          shieldText: article.shieldText,
+          shieldIcon: article.shieldIcon,
+          topic: article.topic,
+        }),
+      };
+    });
+
+    const nextAgentPrompts =
+      !isMigratedToSplitContrast ||
+      /grunge comic-realism/i.test(parsed.agentPrompts?.editorArtDirector || '')
+        ? {
+            ...(parsed.agentPrompts || fallback.agentPrompts),
+            editorArtDirector: fallback.agentPrompts.editorArtDirector,
+          }
+        : parsed.agentPrompts || fallback.agentPrompts;
+
     return {
-      articles: cleanArticles,
+      articles: migratedArticles,
       platforms: cleanPlatforms,
-      agentPrompts: parsed.agentPrompts || fallback.agentPrompts,
+      agentPrompts: nextAgentPrompts,
       dailyHistory:
         Array.isArray(parsed.dailyHistory) && parsed.dailyHistory.length > 0
           ? parsed.dailyHistory
@@ -500,12 +541,16 @@ export default function App() {
       });
       try {
         const { mimeType, base64Data } = stripDataUrlPrefix(image.dataUrl);
+        const aspectRatio = getCoverAspectRatio(image);
+        const hasText = getCoverHasText(image);
         const res = await uploadCoverToDrive(targetUrl, {
           articleId,
           fileName: image.name,
           mimeType,
           base64Data,
           isPrimary,
+          aspectRatio,
+          hasText,
         });
         if (!res.ok || !res.url) {
           throw new Error(res.error || 'Apps Script не вернул ссылку url на загруженный файл');
@@ -583,6 +628,22 @@ export default function App() {
     notify('info', 'Изображение удалено');
   };
 
+  const handleUpdateImageMeta = useCallback(
+    (
+      articleId: string,
+      imageId: string,
+      patch: { aspectRatio?: CoverAspectRatio; hasText?: boolean }
+    ) => {
+      updateArticle(articleId, (prev) => ({
+        ...prev,
+        images: prev.images.map((img) =>
+          img.id === imageId ? { ...img, ...patch } : img
+        ),
+      }));
+    },
+    [updateArticle]
+  );
+
   const handleUploadImages = (articleId: string, files: File[]) => {
     const target = state.articles.find((a) => a.id === articleId);
     if (!target) return;
@@ -615,12 +676,18 @@ export default function App() {
           new Promise<UploadedCoverImage>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => {
-              resolve({
-                id: `img-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
-                name: file.name,
-                dataUrl: String(reader.result || ''),
-                isPrimary: wasEmpty && idx === 0,
-                addedAt: new Date().toISOString(),
+              const dataUrl = String(reader.result || '');
+              const hasText = detectHasTextFromFileName(file.name);
+              void detectAspectRatioFromDataUrl(dataUrl).then((aspectRatio) => {
+                resolve({
+                  id: `img-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+                  name: file.name,
+                  dataUrl,
+                  isPrimary: wasEmpty && idx === 0,
+                  addedAt: new Date().toISOString(),
+                  aspectRatio,
+                  hasText,
+                });
               });
             };
             reader.onerror = () => reject(new Error('Ошибка чтения файла'));
@@ -765,6 +832,8 @@ export default function App() {
             prompt_16_9: data.prompt_16_9 || nextArticle.prompts.prompt_16_9,
             prompt_1_1: data.prompt_1_1 || nextArticle.prompts.prompt_1_1,
             prompt_4_5: data.prompt_4_5 || nextArticle.prompts.prompt_4_5,
+            prompt_youtube_16_9:
+              data.prompt_youtube_16_9 || nextArticle.prompts.prompt_youtube_16_9,
             prompt_text_free_16_9:
               data.prompt_text_free_16_9 || nextArticle.prompts.prompt_text_free_16_9,
           },
@@ -838,6 +907,8 @@ export default function App() {
             prompt_16_9: data.prompt_16_9 || prev.prompts.prompt_16_9,
             prompt_1_1: data.prompt_1_1 || prev.prompts.prompt_1_1,
             prompt_4_5: data.prompt_4_5 || prev.prompts.prompt_4_5,
+            prompt_youtube_16_9:
+              data.prompt_youtube_16_9 || prev.prompts.prompt_youtube_16_9,
             prompt_text_free_16_9:
               data.prompt_text_free_16_9 || prev.prompts.prompt_text_free_16_9,
           },
@@ -1446,6 +1517,7 @@ export default function App() {
               onUploadImages={handleUploadImages}
               onSetPrimaryImage={handleSetPrimaryImage}
               onRemoveImage={handleRemoveImage}
+              onUpdateImageMeta={handleUpdateImageMeta}
               onPublishApi={handleRunApiSeeding}
               onRefreshStatuses={(options) => {
                 void syncWithSheet(undefined, options);
@@ -1495,6 +1567,7 @@ export default function App() {
                 onUploadImages={handleUploadImages}
                 onSetPrimaryImage={handleSetPrimaryImage}
                 onRemoveImage={handleRemoveImage}
+                onUpdateImageMeta={handleUpdateImageMeta}
                 onResliceAdaptations={handleResliceAdaptations}
                 onAiAdaptPlatforms={handleAiAdaptPlatforms}
                 onAiRegenerateIssue={handleAiRegenerateIssue}
