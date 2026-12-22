@@ -133,6 +133,7 @@ const LANG_OPTIONS: ('RU' | 'EN' | 'Все')[] = ['RU', 'EN', 'Все'];
 
 const PLATFORM_SCHEMA_KEY = 'zion_city_platforms_v8_api';
 const PROMPT_STYLE_SCHEMA_KEY = 'zion_city_prompts_v2_split_contrast';
+const HUMAN_PROMPTS_SCHEMA_KEY = 'zion_city_agent_prompts_v3_human';
 
 function loadSavedState(): PipelineState {
   const fallback = createInitialPipelineState();
@@ -219,14 +220,25 @@ function loadSavedState(): PipelineState {
       };
     });
 
-    const nextAgentPrompts =
-      !isMigratedToSplitContrast ||
-      /grunge comic-realism/i.test(parsed.agentPrompts?.editorArtDirector || '')
-        ? {
-            ...(parsed.agentPrompts || fallback.agentPrompts),
-            editorArtDirector: fallback.agentPrompts.editorArtDirector,
-          }
-        : parsed.agentPrompts || fallback.agentPrompts;
+    const isMigratedToHumanPrompts =
+      window.localStorage.getItem(HUMAN_PROMPTS_SCHEMA_KEY) === '1';
+    if (!isMigratedToHumanPrompts) {
+      window.localStorage.setItem(HUMAN_PROMPTS_SCHEMA_KEY, '1');
+    }
+
+    const basePrompts = parsed.agentPrompts || fallback.agentPrompts;
+    const nextAgentPrompts: AgentPrompts = {
+      ...basePrompts,
+      author: !isMigratedToHumanPrompts ? fallback.agentPrompts.author : basePrompts.author,
+      adapterRuEn: !isMigratedToHumanPrompts
+        ? fallback.agentPrompts.adapterRuEn
+        : basePrompts.adapterRuEn,
+      editorArtDirector:
+        !isMigratedToSplitContrast ||
+        /grunge comic-realism/i.test(basePrompts.editorArtDirector || '')
+          ? fallback.agentPrompts.editorArtDirector
+          : basePrompts.editorArtDirector,
+    };
 
     return {
       articles: migratedArticles,
