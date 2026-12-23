@@ -48,6 +48,7 @@ interface CoverUploaderPanelProps {
       targetChannel?: CoverTargetChannel;
     }
   ) => void;
+  onAutoDistributeCovers?: (articleId: string) => void;
   onPublishApi: (articleId: string) => void;
   onOpenConnection?: () => void;
   hidePublishFooter?: boolean;
@@ -68,6 +69,7 @@ export function CoverUploaderPanel({
   onSetPrimaryImage,
   onRemoveImage,
   onUpdateImageMeta,
+  onAutoDistributeCovers,
   onPublishApi,
   onOpenConnection,
   hidePublishFooter = false,
@@ -159,6 +161,17 @@ export function CoverUploaderPanel({
                 ))}
               </select>
             </div>
+          )}
+
+          {onAutoDistributeCovers && article.images.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onAutoDistributeCovers(article.id)}
+              title="Автоматически распределить загруженные обложки по 8 площадкам без повторов"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] border border-[#3D4248] rounded-lg transition-colors whitespace-nowrap"
+            >
+              <span>✨ Автораспределить по площадкам</span>
+            </button>
           )}
 
           <StatusLabel status={article.status} />

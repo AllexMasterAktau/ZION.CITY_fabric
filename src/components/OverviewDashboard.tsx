@@ -76,6 +76,7 @@ interface OverviewDashboardProps {
       targetChannel?: CoverTargetChannel;
     }
   ) => void;
+  onAutoDistributeCovers: (articleId: string) => void;
   onPublishApi: (articleId: string) => void;
   onRefreshStatuses: (options?: { silentSuccess?: boolean }) => void;
   onUpdateArticle: (articleId: string, updater: (prev: ArticleItem) => ArticleItem) => void;
@@ -106,6 +107,7 @@ export function OverviewDashboard({
   onSetPrimaryImage,
   onRemoveImage,
   onUpdateImageMeta,
+  onAutoDistributeCovers,
   onPublishApi,
   onRefreshStatuses,
   onUpdateArticle,
@@ -471,6 +473,7 @@ export function OverviewDashboard({
                 onSetPrimaryImage={onSetPrimaryImage}
                 onRemoveImage={onRemoveImage}
                 onUpdateImageMeta={onUpdateImageMeta}
+                onAutoDistributeCovers={onAutoDistributeCovers}
                 onPublishApi={onPublishApi}
                 onOpenConnection={onOpenConnection}
                 hidePublishFooter

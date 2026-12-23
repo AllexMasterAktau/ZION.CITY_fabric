@@ -790,8 +790,20 @@ export async function triggerScriptGenerate(
   );
 }
 
+export interface PublishCoverMapEntry {
+  url: string;
+  targetChannel: string;
+  aspectRatio: string;
+  hasText: boolean;
+  isPrimary: boolean;
+}
+
 export async function triggerScriptPublish(
-  webAppUrl: string
+  webAppUrl: string,
+  coverMap?: PublishCoverMapEntry[]
 ): Promise<PublishScriptResponse> {
-  return postAppsScript<PublishScriptResponse>(webAppUrl, { action: 'publish' });
+  return postAppsScript<PublishScriptResponse>(webAppUrl, {
+    action: 'publish',
+    ...(coverMap ? { coverMap } : {}),
+  });
 }

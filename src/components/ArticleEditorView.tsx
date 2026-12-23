@@ -69,6 +69,7 @@ interface ArticleEditorViewProps {
       targetChannel?: CoverTargetChannel;
     }
   ) => void;
+  onAutoDistributeCovers?: (articleId: string) => void;
   onResliceAdaptations: (articleId: string) => void;
   onAiAdaptPlatforms: (articleId: string) => Promise<void>;
   onAiRegenerateIssue: (articleId: string) => Promise<void>;
@@ -110,6 +111,7 @@ export function ArticleEditorView({
   onSetPrimaryImage,
   onRemoveImage,
   onUpdateImageMeta,
+  onAutoDistributeCovers,
   onResliceAdaptations,
   onAiAdaptPlatforms,
   onAiRegenerateIssue,
@@ -622,6 +624,7 @@ export function ArticleEditorView({
             onSetPrimaryImage={onSetPrimaryImage}
             onRemoveImage={onRemoveImage}
             onUpdateImageMeta={onUpdateImageMeta}
+            onAutoDistributeCovers={onAutoDistributeCovers}
             onPublishApi={onRunApiSeeding}
             onOpenConnection={onOpenConnection}
           />

@@ -41,6 +41,7 @@ import {
   buildDeterministicCoverPrompts,
 } from './utils/adaptations';
 import {
+  autoDistributeCoversToChannels,
   detectAspectRatioFromDataUrl,
   detectHasTextFromFileName,
   detectTargetChannelFromFileName,
@@ -66,6 +67,7 @@ import {
   triggerScriptGenerate,
   triggerScriptPublish,
   uploadCoverToDrive,
+  type PublishCoverMapEntry,
 } from './utils/appsScript';
 import type { SheetConnectionStatus } from './components/PlatformsAgentsView';
 
@@ -684,6 +686,26 @@ export default function App() {
     [updateArticle]
   );
 
+  const handleAutoDistributeCovers = useCallback(
+    (articleId: string) => {
+      const target = state.articles.find((a) => a.id === articleId);
+      if (!target || target.images.length === 0) return;
+      const distributed = autoDistributeCoversToChannels(target.images);
+      const assignedCount = distributed.filter(
+        (img) => getCoverTargetChannel(img) !== 'auto'
+      ).length;
+      updateArticle(articleId, (prev) => ({
+        ...prev,
+        images: autoDistributeCoversToChannels(prev.images),
+      }));
+      notify(
+        'success',
+        `Обложки распределены по площадкам без повторов: ${assignedCount} из ${target.images.length}`
+      );
+    },
+    [state.articles, updateArticle, notify]
+  );
+
   const handleUploadImages = (articleId: string, files: File[]) => {
     const target = state.articles.find((a) => a.id === articleId);
     if (!target) return;
@@ -753,11 +775,16 @@ export default function App() {
     )
       .then((newImages) => {
         let transitioned = false;
+        let distributedForUpload: UploadedCoverImage[] = newImages;
         updateArticle(articleId, (prev) => {
-          const combined = [...prev.images, ...newImages].slice(0, 8);
+          const combined = autoDistributeCoversToChannels(
+            [...prev.images, ...newImages].slice(0, 8)
+          );
           if (combined.length > 0 && !combined.some((img) => img.isPrimary)) {
             combined[0] = { ...combined[0], isPrimary: true };
           }
+          const newIdSet = new Set(newImages.map((item) => item.id));
+          distributedForUpload = combined.filter((item) => newIdSet.has(item.id));
           const shouldPromote =
             prev.images.length === 0 &&
             (prev.status === 'Новая' || prev.status === 'Ждёт обложку');
@@ -773,14 +800,28 @@ export default function App() {
         notify(
           'success',
           transitioned
-            ? `Загружено обложек: ${newImages.length}. Статус изменён на «К публикации».`
-            : `Добавлено изображений: ${newImages.length}`
+            ? `Загружено и распределено обложек: ${newImages.length}. Статус изменён на «К публикации».`
+            : `Добавлено и распределено изображений: ${newImages.length}`
         );
 
         if (webAppUrl.trim() && isValidWebAppUrl(webAppUrl)) {
+          const combinedPreview = autoDistributeCoversToChannels(
+            [...target.images, ...newImages].slice(0, 8)
+          );
+          const channelById = new Map(
+            combinedPreview.map((item) => [item.id, item.targetChannel])
+          );
           void (async () => {
-            for (const img of newImages) {
-              await uploadSingleCoverToDrive(articleId, img, img.isPrimary);
+            for (const img of distributedForUpload) {
+              const imgWithChannel: UploadedCoverImage = {
+                ...img,
+                targetChannel: channelById.get(img.id) || img.targetChannel,
+              };
+              await uploadSingleCoverToDrive(
+                articleId,
+                imgWithChannel,
+                imgWithChannel.isPrimary
+              );
             }
           })();
         }
@@ -1130,10 +1171,22 @@ export default function App() {
 
     const remoteUrl = webAppUrl.trim();
     if (remoteUrl && isValidWebAppUrl(remoteUrl)) {
+      const coverMap: PublishCoverMapEntry[] = target
+        ? target.images
+            .map((img) => ({
+              url: img.driveUrl?.trim() || '',
+              targetChannel: getCoverTargetChannel(img),
+              aspectRatio: getCoverAspectRatio(img),
+              hasText: getCoverHasText(img),
+              isPrimary: Boolean(img.isPrimary),
+            }))
+            .filter((entry) => Boolean(entry.url))
+        : [];
+
       setIsPublishingApi(true);
       void (async () => {
         try {
-          const res = await triggerScriptPublish(remoteUrl);
+          const res = await triggerScriptPublish(remoteUrl, coverMap);
           if (!res.ok) {
             throw new Error(res.error || 'Ошибка публикации в Apps Script');
           }
@@ -1574,6 +1627,7 @@ export default function App() {
               onSetPrimaryImage={handleSetPrimaryImage}
               onRemoveImage={handleRemoveImage}
               onUpdateImageMeta={handleUpdateImageMeta}
+              onAutoDistributeCovers={handleAutoDistributeCovers}
               onPublishApi={handleRunApiSeeding}
               onRefreshStatuses={(options) => {
                 void syncWithSheet(undefined, options);
@@ -1626,6 +1680,7 @@ export default function App() {
                 onSetPrimaryImage={handleSetPrimaryImage}
                 onRemoveImage={handleRemoveImage}
                 onUpdateImageMeta={handleUpdateImageMeta}
+                onAutoDistributeCovers={handleAutoDistributeCovers}
                 onResliceAdaptations={handleResliceAdaptations}
                 onAiAdaptPlatforms={handleAiAdaptPlatforms}
                 onAiRegenerateIssue={handleAiRegenerateIssue}
