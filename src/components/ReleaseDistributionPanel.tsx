@@ -74,7 +74,7 @@ export function ReleaseDistributionPanel({
           <Share2 className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <h2 className="text-ui-lg font-semibold text-[#16181A]">
-              <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 4 ·</span>
+              <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 5 ·</span>
               Результат публикаций
             </h2>
             <p className="text-xs text-[#52575C] truncate max-w-[560px]">

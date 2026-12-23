@@ -479,7 +479,7 @@ export function normalizeSheetArticles(
           isPrimary: true,
           addedAt: new Date().toISOString(),
         });
-        images.splice(0, images.length, ...demoted.slice(0, 6));
+        images.splice(0, images.length, ...demoted.slice(0, 8));
       }
     }
 
@@ -755,6 +755,7 @@ export async function uploadCoverToDrive(
     isPrimary: boolean;
     aspectRatio: '16:9' | '1:1' | '4:5';
     hasText: boolean;
+    targetChannel: string;
   }
 ): Promise<{ ok: boolean; url?: string; error?: string }> {
   return postAppsScript<{ ok: boolean; url?: string; error?: string }>(webAppUrl, {
@@ -766,6 +767,7 @@ export async function uploadCoverToDrive(
     isPrimary: params.isPrimary,
     aspectRatio: params.aspectRatio,
     hasText: params.hasText,
+    targetChannel: params.targetChannel,
   });
 }
 

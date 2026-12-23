@@ -31,6 +31,7 @@ import {
 import type {
   ArticleItem,
   CoverAspectRatio,
+  CoverTargetChannel,
   DailySeedingStat,
   DistributionRecord,
   PlatformConfig,
@@ -42,6 +43,7 @@ import {
   pickMostRelevantRelease,
 } from '../utils/appsScript';
 import { evaluateComplianceRisk, getResolvedComplianceChecks } from '../utils/checks';
+import { CoverPromptsPanel } from './CoverPromptsPanel';
 import { CoverUploaderPanel } from './CoverUploaderPanel';
 import { PublicationsArchive } from './PublicationsArchive';
 import { ReleaseDistributionPanel } from './ReleaseDistributionPanel';
@@ -68,10 +70,16 @@ interface OverviewDashboardProps {
   onUpdateImageMeta: (
     articleId: string,
     imageId: string,
-    patch: { aspectRatio?: CoverAspectRatio; hasText?: boolean }
+    patch: {
+      aspectRatio?: CoverAspectRatio;
+      hasText?: boolean;
+      targetChannel?: CoverTargetChannel;
+    }
   ) => void;
   onPublishApi: (articleId: string) => void;
   onRefreshStatuses: (options?: { silentSuccess?: boolean }) => void;
+  onUpdateArticle: (articleId: string, updater: (prev: ArticleItem) => ArticleItem) => void;
+  onNotify: (type: 'success' | 'warning' | 'error' | 'info', message: string) => void;
   onOpenArticle: (articleId: string) => void;
   onOpenQueue: () => void;
   onOpenPlatforms: () => void;
@@ -100,6 +108,8 @@ export function OverviewDashboard({
   onUpdateImageMeta,
   onPublishApi,
   onRefreshStatuses,
+  onUpdateArticle,
+  onNotify,
   onOpenArticle,
   onOpenQueue,
   onOpenPlatforms,
@@ -302,7 +312,7 @@ export function OverviewDashboard({
                     ·
                   </span>
                   <span className="font-mono tabular-nums">
-                    Обложек: {activeRelease.images.length}/6
+                    Обложек: {activeRelease.images.length}/8
                   </span>
                   <span aria-hidden="true" className="text-[#D5CFC5]">
                     ·
@@ -388,21 +398,28 @@ export function OverviewDashboard({
                   onClick={() => onOpenArticle(activeRelease.id)}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#16181A] bg-[#FCFBFA] border border-[#D5CFC5] hover:border-[#181A1D] hover:bg-[#F6F4EF] rounded-lg transition-colors whitespace-nowrap shrink-0 max-w-full"
                 >
-                  <span>Посмотреть текст и промпты →</span>
+                  <span>Посмотреть текст статьи →</span>
                 </button>
               </div>
             </div>
           </section>
 
-          {/* ШАГ 2 · Загрузить обложки (1–6 шт.) */}
+          {/* ШАГ 2 · Промпты для обложек (8 площадок: 1 RU + 7 EN) */}
+          <CoverPromptsPanel
+            article={activeRelease}
+            onUpdateArticle={onUpdateArticle}
+            onNotify={onNotify}
+          />
+
+          {/* ШАГ 3 · Загрузить обложки (1–8 шт.) */}
           {isActiveFullyPublished && manualUploadReleaseId !== activeRelease.id ? (
             <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <ImagePlus className="w-4 h-4 text-[#9A6F1D] shrink-0" aria-hidden="true" />
                   <h2 className="text-ui-lg font-semibold text-[#16181A]">
-                    <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 2 ·</span>
-                    Загрузить обложки (1–6 шт.)
+                    <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 3 ·</span>
+                    Загрузить обложки (1–8 шт.)
                   </h2>
                 </div>
 
@@ -462,13 +479,13 @@ export function OverviewDashboard({
             </div>
           )}
 
-          {/* ШАГ 3 · Отправить в постинг */}
+          {/* ШАГ 4 · Отправить в постинг */}
           <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Send className="w-4 h-4 text-[#9A6F1D] shrink-0" aria-hidden="true" />
                 <h2 className="text-ui-lg font-semibold text-[#16181A]">
-                  <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 3 ·</span>
+                  <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 4 ·</span>
                   Отправить в постинг
                 </h2>
               </div>
@@ -480,7 +497,7 @@ export function OverviewDashboard({
             {!hasCover ? (
               <div className="px-3.5 py-2 rounded-lg bg-[#C89B3C]/12 border border-[#C89B3C]/50 text-xs font-medium text-[#9A6F1D] flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Сначала загрузите хотя бы одну обложку в «ШАГ 2» выше</span>
+                <span>Сначала загрузите хотя бы одну обложку в «ШАГ 3» выше</span>
               </div>
             ) : compliance?.isBlocked ? (
               <div className="px-3.5 py-2 rounded-lg bg-[#C89B3C]/12 border border-[#C89B3C]/50 text-xs font-medium text-[#9A6F1D] flex items-center gap-2">
@@ -536,7 +553,7 @@ export function OverviewDashboard({
             )}
           </section>
 
-          {/* ШАГ 4 · Результат публикаций */}
+          {/* ШАГ 5 · Результат публикаций */}
           <ReleaseDistributionPanel
             article={activeRelease}
             platforms={platforms}

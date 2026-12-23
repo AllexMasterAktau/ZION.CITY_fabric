@@ -12,14 +12,17 @@ import {
 import type {
   ArticleItem,
   CoverAspectRatio,
+  CoverTargetChannel,
   UploadedCoverImage,
 } from '../types/pipeline';
 import { evaluateComplianceRisk, getResolvedComplianceChecks } from '../utils/checks';
 import {
   COVER_ASPECT_RATIOS,
+  COVER_TARGET_CHANNEL_OPTIONS,
   getCoverAspectRatio,
   getCoverHasText,
   getCoverPlatformHint,
+  getCoverTargetChannel,
 } from '../utils/coverMeta';
 import { StatusLabel } from './StatusLabel';
 
@@ -39,7 +42,11 @@ interface CoverUploaderPanelProps {
   onUpdateImageMeta?: (
     articleId: string,
     imageId: string,
-    patch: { aspectRatio?: CoverAspectRatio; hasText?: boolean }
+    patch: {
+      aspectRatio?: CoverAspectRatio;
+      hasText?: boolean;
+      targetChannel?: CoverTargetChannel;
+    }
   ) => void;
   onPublishApi: (articleId: string) => void;
   onOpenConnection?: () => void;
@@ -113,15 +120,15 @@ export function CoverUploaderPanel({
                 </>
               ) : (
                 <>
-                  <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 2 ·</span>
-                  Загрузить обложки (1–6 шт.)
+                  <span className="font-mono text-[#9A6F1D] mr-1.5">ШАГ 3 ·</span>
+                  Загрузить обложки (1–8 шт.)
                 </>
               )}
             </h2>
             <p className="text-xs text-[#52575C] mt-0.5">
               {variant === 'dashboard'
                 ? 'Перетащите файлы, выберите «★ Главная» и дождитесь «✓ 100% — Сохранено на Google Диск»'
-                : 'Загрузите до 6 файлов — первая выбранная картинка станет главной'}
+                : 'Загрузите до 8 файлов — первая выбранная картинка станет главной'}
             </p>
           </div>
         </div>
@@ -157,7 +164,7 @@ export function CoverUploaderPanel({
           <StatusLabel status={article.status} />
 
           <span className="text-xs font-mono tabular-nums font-semibold text-[#9A6F1D]">
-            {article.images.length}/6
+            {article.images.length}/8
           </span>
         </div>
       </div>
@@ -188,7 +195,7 @@ export function CoverUploaderPanel({
           <Upload className="w-5 h-5 text-[#9A6F1D]" aria-hidden="true" />
         </div>
         <p className="text-sm font-semibold text-[#16181A]">
-          Перетащите сюда сразу до 6 картинок (PNG, JPG, WebP)
+          Перетащите сюда до 8 картинок (PNG, JPG, WebP) — по одной на каждую площадку
         </p>
         <p className="text-xs text-[#52575C] mt-1">
           Первая загруженная картинка автоматически станет главной обложкой выпуска
@@ -199,7 +206,7 @@ export function CoverUploaderPanel({
           className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#FFFFFF] bg-[#181A1D] hover:bg-[#2B2F35] rounded-lg transition-colors whitespace-nowrap"
         >
           <ImageIcon className="w-3.5 h-3.5 text-[#C89B3C]" aria-hidden="true" />
-          <span>Выбрать файлы (до 6 шт.)</span>
+          <span>Выбрать файлы (до 8 шт.)</span>
         </button>
       </div>
 
@@ -247,6 +254,7 @@ export function CoverUploaderPanel({
               const isOnDrive = Boolean(img.driveUrl);
               const aspectRatio = getCoverAspectRatio(img);
               const hasText = getCoverHasText(img);
+              const targetChannel = getCoverTargetChannel(img);
               const platformHint = getCoverPlatformHint(aspectRatio, hasText);
 
               return (
@@ -341,6 +349,32 @@ export function CoverUploaderPanel({
                             Без текста
                           </button>
                         </div>
+                      </div>
+
+                      {/* Target platform select */}
+                      <div className="space-y-1">
+                        <label
+                          htmlFor={`cover-channel-${img.id}`}
+                          className="block text-[11px] font-medium text-[#52575C]"
+                        >
+                          Площадка
+                        </label>
+                        <select
+                          id={`cover-channel-${img.id}`}
+                          value={targetChannel}
+                          onChange={(e) =>
+                            onUpdateImageMeta?.(article.id, img.id, {
+                              targetChannel: e.target.value as CoverTargetChannel,
+                            })
+                          }
+                          className="w-full px-2 py-1.5 text-[11px] font-medium bg-[#FCFBFA] border border-[#D5CFC5] rounded-md text-[#16181A] focus:outline-none focus:border-[#181A1D]"
+                        >
+                          {COVER_TARGET_CHANNEL_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
                       </div>
 
                       {/* Platform routing hint */}

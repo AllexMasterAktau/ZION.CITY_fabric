@@ -26,6 +26,17 @@ export interface PlatformConfig {
 
 export type CoverAspectRatio = '16:9' | '1:1' | '4:5';
 
+export type CoverTargetChannel =
+  | 'auto'
+  | 'Google Blogger'
+  | 'Dev.to'
+  | 'Telegraph'
+  | 'Discord'
+  | 'Bluesky'
+  | 'Facebook'
+  | 'Mastodon'
+  | 'Tumblr';
+
 export interface UploadedCoverImage {
   id: string;
   name: string;
@@ -35,6 +46,7 @@ export interface UploadedCoverImage {
   addedAt: string;
   aspectRatio?: CoverAspectRatio;
   hasText?: boolean;
+  targetChannel?: CoverTargetChannel;
 }
 
 export interface CoverPrompts {

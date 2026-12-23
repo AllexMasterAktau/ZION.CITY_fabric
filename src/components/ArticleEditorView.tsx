@@ -11,7 +11,6 @@ import {
   Layers,
   Loader2,
   Lock,
-  Palette,
   RefreshCw,
   ScanSearch,
   Search,
@@ -25,16 +24,13 @@ import type {
   ArticleItem,
   ComplianceChecks,
   CoverAspectRatio,
+  CoverTargetChannel,
   PlatformConfig,
   PlatformLang,
   SeoGeoData,
   ShieldIconType,
   UploadedCoverImage,
 } from '../types/pipeline';
-import {
-  buildAllPlatformCoverPrompts,
-  type CoverPromptMode,
-} from '../utils/platformCoverPrompts';
 import {
   analyzeAiTraces,
   evaluateComplianceRisk,
@@ -67,7 +63,11 @@ interface ArticleEditorViewProps {
   onUpdateImageMeta: (
     articleId: string,
     imageId: string,
-    patch: { aspectRatio?: CoverAspectRatio; hasText?: boolean }
+    patch: {
+      aspectRatio?: CoverAspectRatio;
+      hasText?: boolean;
+      targetChannel?: CoverTargetChannel;
+    }
   ) => void;
   onResliceAdaptations: (articleId: string) => void;
   onAiAdaptPlatforms: (articleId: string) => Promise<void>;
@@ -80,7 +80,6 @@ interface ArticleEditorViewProps {
 }
 
 type AdaptationFilter = 'Все' | 'RU' | 'EN';
-type PromptMode = CoverPromptMode;
 
 const SHIELD_ICONS: { value: ShieldIconType; label: string; Icon: typeof Lock }[] = [
   { value: 'padlock', label: 'Замок', Icon: Lock },
@@ -120,7 +119,6 @@ export function ArticleEditorView({
   onOpenConnection,
   onNotify,
 }: ArticleEditorViewProps) {
-  const [promptMode, setPromptMode] = useState<PromptMode>('with_text');
   const [adaptationFilter, setAdaptationFilter] = useState<AdaptationFilter>(globalLangFilter);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showHumanizer, setShowHumanizer] = useState(false);
@@ -160,32 +158,6 @@ export function ArticleEditorView({
     .trim()
     .split(/\s+/)
     .filter(Boolean).length;
-
-  const platformPromptCards = buildAllPlatformCoverPrompts(article, promptMode);
-
-  const handleUpdatePlatformPrompt = (overrideKey: string, nextValue: string) => {
-    onUpdateArticle(article.id, (prev) => ({
-      ...prev,
-      platformCoverPrompts: {
-        ...(prev.platformCoverPrompts || {}),
-        [overrideKey]: nextValue,
-      },
-    }));
-  };
-
-  const handleResetPlatformPrompt = (overrideKey: string) => {
-    onUpdateArticle(article.id, (prev) => {
-      if (!prev.platformCoverPrompts || !(overrideKey in prev.platformCoverPrompts)) {
-        return prev;
-      }
-      const next = { ...prev.platformCoverPrompts };
-      delete next[overrideKey];
-      return {
-        ...prev,
-        platformCoverPrompts: next,
-      };
-    });
-  };
 
   const apiPendingCount = enabledPlatforms.filter(
     (p) =>
@@ -633,124 +605,6 @@ export function ArticleEditorView({
                 )}
               </div>
             )}
-          </section>
-
-          {/* 03. 8 Platform-Specific Cover Prompts (1 RU + 7 EN) */}
-          <section className="bg-[#FFFFFF] border border-[#E2DDD4] rounded-[12px] p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <Palette className="w-4 h-4 text-[#9A6F1D] mt-0.5 shrink-0" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h2 className="text-ui-lg font-semibold text-[#16181A]">
-                    <span className="font-mono text-[#9A6F1D] mr-1.5">03.</span>
-                    Промпты для генерации обложек (8 площадок: 1 RU + 7 EN)
-                  </h2>
-                  <p className="text-xs text-[#52575C] mt-0.5">
-                    Уникальные кликбейт-сцены, построенные от заголовка, темы и хука статьи «{article.id}»
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1 p-1 bg-[#E5E2DC] rounded-full shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setPromptMode('with_text')}
-                  className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
-                    promptMode === 'with_text'
-                      ? 'bg-[#181A1D] text-[#FFFFFF]'
-                      : 'text-[#52575C] hover:text-[#16181A]'
-                  }`}
-                >
-                  С текстом (кликбейт)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPromptMode('text_free')}
-                  className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
-                    promptMode === 'text_free'
-                      ? 'bg-[#181A1D] text-[#FFFFFF]'
-                      : 'text-[#52575C] hover:text-[#16181A]'
-                  }`}
-                >
-                  Без текста (универсальный)
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {platformPromptCards.map((card, idx) => {
-                const overrideKey = `${card.id}::${promptMode}`;
-                const copyKey = `prompt-${card.id}-${promptMode}`;
-                const isCopied = copiedKey === copyKey;
-
-                return (
-                  <div
-                    key={card.id}
-                    className="rounded-[10px] border border-[#E2DDD4] bg-[#FCFBFA] p-3.5 space-y-2"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 min-w-0">
-                        <span className="text-xs font-mono font-semibold text-[#9A6F1D] tabular-nums">
-                          {idx + 1}.
-                        </span>
-                        <span className="text-sm font-semibold text-[#16181A] whitespace-nowrap">
-                          {card.name}
-                        </span>
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border whitespace-nowrap ${
-                            card.lang === 'RU'
-                              ? 'bg-[#C89B3C]/15 text-[#9A6F1D] border-[#C89B3C]/45'
-                              : 'bg-[#181A1D]/6 text-[#16181A] border-[#D5CFC5]'
-                          }`}
-                        >
-                          {card.lang}
-                        </span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F6F4EF] border border-[#E2DDD4] text-[11px] font-mono tabular-nums text-[#52575C] whitespace-nowrap">
-                          {card.sizeLabel}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {card.isOverridden && (
-                          <button
-                            type="button"
-                            onClick={() => handleResetPlatformPrompt(overrideKey)}
-                            title="Вернуть автоматически собранный промпт"
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#52575C] hover:text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-md transition-colors whitespace-nowrap"
-                          >
-                            <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                            <span>Сбросить</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleCopy(copyKey, card.prompt, `Промпт ${card.name} (${card.lang})`)
-                          }
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#16181A] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#F6F4EF] rounded-md transition-colors whitespace-nowrap"
-                        >
-                          {isCopied ? (
-                            <Check className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5 text-[#9A6F1D]" aria-hidden="true" />
-                          )}
-                          <span>{isCopied ? 'Скопировано' : 'Копировать'}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-[11px] text-[#52575C]">{card.compositionNote}</p>
-
-                    <textarea
-                      rows={4}
-                      value={card.prompt}
-                      onChange={(e) => handleUpdatePlatformPrompt(overrideKey, e.target.value)}
-                      className="w-full px-3 py-2 text-xs font-mono leading-relaxed bg-[#FFFFFF] border border-[#E2DDD4] rounded-lg text-[#16181A] focus:outline-none focus:border-[#181A1D]"
-                    />
-                  </div>
-                );
-              })}
-            </div>
           </section>
         </div>
 

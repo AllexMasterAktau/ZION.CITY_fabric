@@ -27,6 +27,7 @@ import type {
   AgentPrompts,
   ArticleItem,
   CoverAspectRatio,
+  CoverTargetChannel,
   DistributionRecord,
   NavSection,
   PipelineState,
@@ -42,8 +43,10 @@ import {
 import {
   detectAspectRatioFromDataUrl,
   detectHasTextFromFileName,
+  detectTargetChannelFromFileName,
   getCoverAspectRatio,
   getCoverHasText,
+  getCoverTargetChannel,
 } from './utils/coverMeta';
 import {
   buildDefaultSeoGeo,
@@ -564,6 +567,7 @@ export default function App() {
         const { mimeType, base64Data } = stripDataUrlPrefix(image.dataUrl);
         const aspectRatio = getCoverAspectRatio(image);
         const hasText = getCoverHasText(image);
+        const targetChannel = getCoverTargetChannel(image);
         const res = await uploadCoverToDrive(targetUrl, {
           articleId,
           fileName: image.name,
@@ -572,6 +576,7 @@ export default function App() {
           isPrimary,
           aspectRatio,
           hasText,
+          targetChannel,
         });
         if (!res.ok || !res.url) {
           throw new Error(res.error || 'Apps Script не вернул ссылку url на загруженный файл');
@@ -653,13 +658,27 @@ export default function App() {
     (
       articleId: string,
       imageId: string,
-      patch: { aspectRatio?: CoverAspectRatio; hasText?: boolean }
+      patch: {
+        aspectRatio?: CoverAspectRatio;
+        hasText?: boolean;
+        targetChannel?: CoverTargetChannel;
+      }
     ) => {
       updateArticle(articleId, (prev) => ({
         ...prev,
-        images: prev.images.map((img) =>
-          img.id === imageId ? { ...img, ...patch } : img
-        ),
+        images: prev.images.map((img) => {
+          if (img.id === imageId) {
+            return { ...img, ...patch };
+          }
+          if (
+            patch.targetChannel &&
+            patch.targetChannel !== 'auto' &&
+            img.targetChannel === patch.targetChannel
+          ) {
+            return { ...img, targetChannel: 'auto' };
+          }
+          return img;
+        }),
       }));
     },
     [updateArticle]
@@ -675,9 +694,9 @@ export default function App() {
       return;
     }
 
-    const availableSlots = 6 - target.images.length;
+    const availableSlots = 8 - target.images.length;
     if (availableSlots <= 0) {
-      notify('warning', 'Достигнут лимит: максимум 6 изображений на статью.');
+      notify('warning', 'Достигнут лимит: максимум 8 изображений на статью.');
       return;
     }
 
@@ -685,11 +704,25 @@ export default function App() {
     if (accepted.length > availableSlots) {
       notify(
         'info',
-        `Загружены первые ${batch.length} файла (лимит 6 изображений на статью).`
+        `Загружены первые ${batch.length} файла (лимит 8 изображений на статью).`
       );
     }
 
     const wasEmpty = target.images.length === 0;
+    const usedChannels = new Set<CoverTargetChannel>();
+    for (const existing of target.images) {
+      const ch = getCoverTargetChannel(existing);
+      if (ch !== 'auto') usedChannels.add(ch);
+    }
+
+    const detectedChannels: CoverTargetChannel[] = batch.map((file) => {
+      const detected = detectTargetChannelFromFileName(file.name);
+      if (detected !== 'auto' && !usedChannels.has(detected)) {
+        usedChannels.add(detected);
+        return detected;
+      }
+      return 'auto';
+    });
 
     Promise.all(
       batch.map(
@@ -699,6 +732,7 @@ export default function App() {
             reader.onload = () => {
               const dataUrl = String(reader.result || '');
               const hasText = detectHasTextFromFileName(file.name);
+              const targetChannel = detectedChannels[idx];
               void detectAspectRatioFromDataUrl(dataUrl).then((aspectRatio) => {
                 resolve({
                   id: `img-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
@@ -708,6 +742,7 @@ export default function App() {
                   addedAt: new Date().toISOString(),
                   aspectRatio,
                   hasText,
+                  targetChannel,
                 });
               });
             };
@@ -719,7 +754,7 @@ export default function App() {
       .then((newImages) => {
         let transitioned = false;
         updateArticle(articleId, (prev) => {
-          const combined = [...prev.images, ...newImages].slice(0, 6);
+          const combined = [...prev.images, ...newImages].slice(0, 8);
           if (combined.length > 0 && !combined.some((img) => img.isPrimary)) {
             combined[0] = { ...combined[0], isPrimary: true };
           }
@@ -1543,6 +1578,8 @@ export default function App() {
               onRefreshStatuses={(options) => {
                 void syncWithSheet(undefined, options);
               }}
+              onUpdateArticle={updateArticle}
+              onNotify={notify}
               onOpenArticle={openArticleCard}
               onOpenQueue={() => setActiveNav('queue')}
               onOpenPlatforms={() => setActiveNav('platforms')}
