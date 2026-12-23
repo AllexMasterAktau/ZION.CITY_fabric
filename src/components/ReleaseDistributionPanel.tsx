@@ -152,11 +152,11 @@ export function ReleaseDistributionPanel({
                     </span>
                   ) : status === 'Ошибка' ? (
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-[#B42318]/30 bg-[#B42318]/[0.08] text-ui-2xs font-medium text-[#B42318]">
-                      ✕ Ошибка
+                      × Ошибка
                     </span>
                   ) : (
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-[#C89B3C]/45 bg-[#C89B3C]/[0.12] text-ui-2xs font-medium text-[#9A6F1D]">
-                      ⏳ Ждёт отправки
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-[#C89B3C]/40 bg-[#F6F4EF] text-ui-2xs font-medium text-[#7A6A47]">
+                      ⏳ Ждёт публикации
                     </span>
                   )}
                 </td>

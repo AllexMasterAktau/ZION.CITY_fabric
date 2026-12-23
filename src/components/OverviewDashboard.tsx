@@ -213,7 +213,7 @@ export function OverviewDashboard({
     ? getPublishedChannelCount(activeRelease, platforms, distributionRecords)
     : 0;
   const isActiveFullyPublished =
-    Boolean(activeRelease) && activePublishedCount >= activeTotalChannels;
+    Boolean(activeRelease) && activePublishedCount === activeTotalChannels;
 
   return (
     <div className="space-y-5">

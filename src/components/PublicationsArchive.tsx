@@ -116,7 +116,7 @@ export function PublicationsArchive({
         num: extractReleaseNumber(article.id),
       };
     })
-    .filter((item) => item.publishedCount >= 1)
+    .filter((item) => item.publishedCount === totalChannels)
     .sort((a, b) => b.num - a.num);
 
   if (archivedItems.length === 0) {

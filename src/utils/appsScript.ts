@@ -592,28 +592,10 @@ function normalizePlatformId(raw: string): string {
 
 function normalizeDeliveryStatus(raw: unknown): PlatformDeliveryStatus {
   const value = String(raw ?? '').trim().toLowerCase();
-  if (
-    value === 'опубликовано' ||
-    value === 'published' ||
-    value === 'ok' ||
-    value === 'api ok' ||
-    value === 'success' ||
-    value === 'done' ||
-    value === 'sent' ||
-    value === 'отправлено' ||
-    value === 'готово' ||
-    value === 'true' ||
-    value === '200'
-  ) {
+  if (value === 'опубликовано') {
     return 'Опубликовано';
   }
-  if (
-    value.includes('ошибка') ||
-    value.includes('error') ||
-    value.includes('fail') ||
-    value === 'false' ||
-    value === 'blocked'
-  ) {
+  if (value === 'ошибка') {
     return 'Ошибка';
   }
   return 'Ожидает';

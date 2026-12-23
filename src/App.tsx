@@ -374,7 +374,7 @@ export default function App() {
             prev.articles
           );
 
-          if (parsedDistribution && parsedDistribution.length > 0) {
+          if (parsedDistribution !== null) {
             const distMap = new Map<string, DistributionRecord>();
             for (const rec of parsedDistribution) {
               distMap.set(`${rec.articleId.trim().toLowerCase()}::${rec.platformId}`, rec);
@@ -384,18 +384,27 @@ export default function App() {
               const nextAdaptations = { ...article.adaptations };
               for (const platform of prev.platforms) {
                 const rec = distMap.get(`${artKey}::${platform.id}`);
-                if (!rec) continue;
                 const existing = nextAdaptations[platform.id] || {
                   platformId: platform.id,
                   text: '',
                   deliveryStatus: 'Ожидает' as const,
                 };
+                if (!rec) {
+                  nextAdaptations[platform.id] = {
+                    ...existing,
+                    deliveryStatus: 'Ожидает',
+                    postUrl: undefined,
+                    error: undefined,
+                    publishedAt: undefined,
+                  };
+                  continue;
+                }
                 nextAdaptations[platform.id] = {
                   ...existing,
                   deliveryStatus: rec.status,
-                  postUrl: rec.postUrl ?? existing.postUrl,
+                  postUrl: rec.postUrl,
                   error: rec.error,
-                  publishedAt: rec.publishedAt ?? existing.publishedAt,
+                  publishedAt: rec.publishedAt,
                 };
               }
               return { ...article, adaptations: nextAdaptations };
