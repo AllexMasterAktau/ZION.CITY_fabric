@@ -107,6 +107,11 @@ interface ThemeVisualPack {
   mastodonDiorama: string;
   tumblrVertical: string;
   palette: string;
+  enContext: {
+    category: string;
+    headline: string;
+    angle: string;
+  };
   enTriggers: {
     devto: string;
     telegraph: string;
@@ -140,6 +145,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'tall editorial magazine composition showing a giant gleaming brass wrench cutting straight through a tangled red ribbon of commission coupons as golden dust drifts up toward bright studio light',
     palette: 'saturated crimson (#E5192D), electric amber yellow (#FFD400), warm copper light, and deep matte charcoal shadows',
+    enContext: {
+      category: 'Local Craftsmen & Direct Work',
+      headline: 'Why middlemen and fake ratings quietly drain real professionals',
+      angle: 'Real reputation and direct client pay beat paid stars and hidden commissions',
+    },
     enTriggers: {
       devto: 'FAKE 5 STARS',
       telegraph: 'WHO REALLY GETS PAID?',
@@ -171,6 +181,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'vertical poster-style shot of a glowing paper airplane launched by a child soaring straight up out of a dark swirling sea of blinking red video thumbnails into a vivid sunny sky',
     palette: 'vivid flame red (#F21D2F), punchy sun yellow (#FFE01B), warm living-room amber, and deep dramatic indigo shadows',
+    enContext: {
+      category: 'Family & Digital Wellbeing',
+      headline: 'How endless autoplay feeds steal quiet family evenings',
+      angle: 'Reclaim children focus and warm offline evenings without screen traps',
+    },
     enTriggers: {
       devto: 'THE SCROLL TRAP',
       telegraph: 'WHO OWNS THEIR EVENING?',
@@ -202,6 +217,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'striking vertical magazine poster of a giant translucent glass jar holding personal family snapshots and handwritten letters lifted gently upward away from grasping dark crimson coupon tags below',
     palette: 'punchy warning crimson (#E6162A), high-voltage yellow (#FFE100), warm brass tungsten highlights, and ink-black contrast',
+    enContext: {
+      category: 'Privacy & Personal Data',
+      headline: 'Where private messages and daily journals quietly end up',
+      angle: 'Keep personal diaries and conversations private, never sold to advertisers',
+    },
     enTriggers: {
       devto: 'YOUR DATA SOLD',
       telegraph: 'WHO READS YOUR DIARY?',
@@ -233,6 +253,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'tall editorial poster showing a giant crisp pair of studio scissors snipping a loud bundle of screaming red billboard streamers so peaceful golden confetti floats upward through bright light',
     palette: 'explosive scarlet (#EC1C24), radiant canary yellow (#FFD600), crisp bone white highlights, and rich obsidian black',
+    enContext: {
+      category: 'Ad-Free Focus & Calm Tech',
+      headline: 'Why aggressive ads exhaust your attention every single day',
+      angle: 'Trade noisy discount banners and pop-ups for a calm, focused digital space',
+    },
     enTriggers: {
       devto: 'NOISE TAX',
       telegraph: 'TIRED OF BEING SOLD?',
@@ -264,6 +289,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'vertical magazine poster of a towering spiral tornado of torn red coupon flyers funneling downward while a single clean golden-edged personal letter floats smoothly at the bright center',
     palette: 'urgent crimson (#E11D2E), vivid lemon gold (#FFE100), warm brass highlights, and deep slate shadows',
+    enContext: {
+      category: 'Email & Scam Protection',
+      headline: 'How junk mail and phishing traps hijack everyday inboxes',
+      angle: 'Keep real personal letters front and center while shutting out spam and scams',
+    },
     enTriggers: {
       devto: 'INBOX AMBUSH',
       telegraph: 'WHO GOT YOUR EMAIL?',
@@ -295,6 +325,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'vertical editorial poster showing a giant magnifying glass revealing tiny frantic red puppets pulling strings beneath a towering stack of dramatic headline newspapers bathed in sharp spotlight beams',
     palette: 'alarm scarlet (#E6192C), blazing headline yellow (#FFD800), ink-black contrast, and warm dawn gold',
+    enContext: {
+      category: 'Calm News & Media Literacy',
+      headline: 'Why panic-driven headlines hijack your mood every morning',
+      angle: 'Replace outrage feeds and fear-mongering alerts with clear, honest summaries',
+    },
     enTriggers: {
       devto: 'OUTRAGE BAIT',
       telegraph: 'WHO PROFITS FROM PANIC?',
@@ -326,6 +361,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'tall editorial poster showing a giant dramatic domino chain of ringing red clocks suddenly halted by a sturdy bright yellow wooden wedge standing tall under crisp golden studio beams',
     palette: 'vivid tomato red (#EB212E), bright signal yellow (#FFE100), warm morning amber, and deep espresso shadows',
+    enContext: {
+      category: 'Family Schedule & Daily Rhythm',
+      headline: 'How scattered reminders turn mornings into daily chaos',
+      angle: 'Bring school, errands, and rest together in one calm shared daily plan',
+    },
     enTriggers: {
       devto: 'SCHEDULE CHAOS',
       telegraph: 'MISSED IT AGAIN?',
@@ -357,6 +397,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'vertical poster-style frame of warm glowing café string lights crisscrossing a dramatic deep-blue dusk courtyard where real people gather laughing at wooden street tables below',
     palette: 'warm fiesta crimson (#E02332), sunset gold (#FFD100), rich copper light, and deep twilight slate',
+    enContext: {
+      category: 'Neighborhood & Real Community',
+      headline: 'Why local trust matters more than loud anonymous crowds',
+      angle: 'Connect directly with real neighbors and trusted local people without noise',
+    },
     enTriggers: {
       devto: 'REAL NEIGHBORS',
       telegraph: 'WHERE DID TRUST GO?',
@@ -388,6 +433,11 @@ const THEME_PACKS: ThemeVisualPack[] = [
     tumblrVertical:
       'tall editorial magazine poster of a giant sculptural brass fountain pen rising dramatically out of a sea of crumpled identical grey scripts with glowing amber ink droplets soaring upward',
     palette: 'electric crimson (#E81C2C), vivid marigold yellow (#FFD500), crisp ivory highlights, and deep charcoal ink',
+    enContext: {
+      category: 'Human Voice & Authenticity',
+      headline: 'Why readers instantly tune out robotic copy-paste content',
+      angle: 'Genuine human stories and honest voices always beat automated noise',
+    },
     enTriggers: {
       devto: 'SPOT THE BOT',
       telegraph: 'WHO REALLY WROTE THIS?',
@@ -420,6 +470,11 @@ const FALLBACK_VISUAL_ANGLES = [
     tumblrVertical:
       'tall vertical magazine poster of a bright golden lantern swinging high above a tangled dark crimson maze of noisy paper strips radiating dynamic volumetric light rays',
     palette: 'high-contrast scarlet (#E6192C), blazing yellow (#FFD800), warm golden tungsten light, and deep matte charcoal',
+    enContext: {
+      category: 'Everyday Digital Life',
+      headline: 'The hidden everyday cost of noisy online platforms',
+      angle: 'Choose clarity, privacy, and honest human connection over platform noise',
+    },
     enTriggers: {
       devto: 'THE REAL COST',
       telegraph: 'WHAT NOBODY TELLS YOU',
@@ -449,6 +504,11 @@ const FALLBACK_VISUAL_ANGLES = [
     tumblrVertical:
       'vertical poster composition showing a bold brass key snapping cleanly out of a heavy red plastic trap tag while radiant warm golden light floods upward across a rich dark backdrop',
     palette: 'fiery crimson (#ED1C24), radiant amber gold (#FFCF00), crisp bone highlights, and rich obsidian contrast',
+    enContext: {
+      category: 'Smart Living & Privacy',
+      headline: 'Breaking free from bloated feeds and hidden fees',
+      angle: 'Take back your time, income, and calm attention from loud platforms',
+    },
     enTriggers: {
       devto: 'BREAK THE LOOP',
       telegraph: 'IS IT WORTH IT?',
@@ -495,7 +555,48 @@ function buildRussianTrigger(article: ArticleItem): string {
   return /[!?]$/.test(joined) ? joined : `${joined}!`;
 }
 
-function buildArticleContextSummary(article: ArticleItem): string {
+const CYRILLIC_RE = /[а-яёА-ЯЁ]/;
+
+const CATEGORY_RU_TO_EN: Array<{ pattern: RegExp; en: string }> = [
+  { pattern: /мастер|услуг|ремонт|профи/i, en: 'Local Craftsmen & Services' },
+  { pattern: /сем[ья]|дет|родител/i, en: 'Family & Digital Wellbeing' },
+  { pattern: /приват|данн|безопасн|конфид|замок/i, en: 'Privacy & Security' },
+  { pattern: /реклам|маркет|таргет|шум/i, en: 'Advertising & Focus' },
+  { pattern: /новост|медиа|лент/i, en: 'Calm News & Media' },
+  { pattern: /почт|спам|письм/i, en: 'Email & Inbox' },
+  { pattern: /календар|план|распис/i, en: 'Planning & Calendar' },
+  { pattern: /журнал|дневник|заметк/i, en: 'Personal Journal' },
+  { pattern: /мессендж|чат|переписк/i, en: 'Private Messaging' },
+  { pattern: /сосед|город|сообщ/i, en: 'Local Community' },
+  { pattern: /бизнес|деньг|доход|прибыл|финанс/i, en: 'Small Business & Income' },
+  { pattern: /ии|нейросет|технолог/i, en: 'Human Voice & AI' },
+  { pattern: /сервис|экосист/i, en: 'Everyday Services' },
+];
+
+function hasCyrillic(input: string): boolean {
+  return CYRILLIC_RE.test(input);
+}
+
+function stripCyrillicFallback(text: string): string {
+  if (!hasCyrillic(text)) return text;
+  return text
+    .replace(/[«»„“]/g, '"')
+    .replace(/[а-яёА-ЯЁ]+/g, '')
+    .replace(/""\s*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .trim();
+}
+
+function translateCategoryToEnglish(raw: string | undefined, fallback: string): string {
+  const clean = (raw || '').trim();
+  if (!clean) return fallback;
+  if (!hasCyrillic(clean)) return cleanSnippet(clean, 48);
+  const hit = CATEGORY_RU_TO_EN.find((entry) => entry.pattern.test(clean));
+  return hit ? hit.en : fallback;
+}
+
+function buildArticleContextSummaryRu(article: ArticleItem): string {
   const pieces = [
     article.rubric || article.category ? `category "${article.rubric || article.category}"` : '',
     article.headline ? `headline context: "${cleanSnippet(article.headline, 72)}"` : '',
@@ -506,23 +607,8 @@ function buildArticleContextSummary(article: ArticleItem): string {
   return pieces.join(', ');
 }
 
-function deriveDynamicEnglishTrigger(
-  article: ArticleItem,
-  packFallback: string,
-  uppercase = true
-): string {
-  const enCandidate = (article.headlineEn || '').trim();
-  if (enCandidate && !/[а-яё]/i.test(enCandidate)) {
-    const words = enCandidate.split(/\s+/).filter(Boolean).slice(0, 4).join(' ');
-    if (words.length >= 4 && words.length <= 30) {
-      return uppercase ? words.toUpperCase() : words;
-    }
-  }
-  return uppercase ? packFallback.toUpperCase() : packFallback;
-}
-
-function selectVisualPack(article: ArticleItem) {
-  const corpus = [
+function buildArticleCorpus(article: ArticleItem): string {
+  return [
     article.headline,
     article.topic,
     article.rubric,
@@ -534,6 +620,73 @@ function selectVisualPack(article: ArticleItem) {
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+function buildEnglishArticleContextSummary(
+  article: ArticleItem,
+  pack: ThemeVisualPack
+): string {
+  const corpus = buildArticleCorpus(article);
+  const isAdsEatingProfit =
+    /реклам|баннер|таргет/i.test(corpus) && /мастер|прибыл|доход|заказ|посредн|комисс/i.test(corpus);
+
+  const enCategory = translateCategoryToEnglish(
+    article.rubric || article.category,
+    pack.enContext.category
+  );
+
+  const rawHeadlineEn = (article.headlineEn || '').trim();
+  const enHeadline =
+    rawHeadlineEn && !hasCyrillic(rawHeadlineEn)
+      ? cleanSnippet(rawHeadlineEn, 78)
+      : isAdsEatingProfit
+        ? 'Why paid ads quietly eat a craftsman profit'
+        : pack.enContext.headline;
+
+  const rawSeoEn = (article.seoGeo?.primaryQueryEn || '').trim();
+  const enAngle = isAdsEatingProfit
+    ? 'Build real reputation and direct client trust instead of burning profit on ads'
+    : rawSeoEn && !hasCyrillic(rawSeoEn) && rawSeoEn.length >= 10
+      ? `Focused on ${cleanSnippet(rawSeoEn, 72)}`
+      : pack.enContext.angle;
+
+  return `category "${enCategory}", headline context: "${enHeadline}", core angle: "${enAngle}"`;
+}
+
+function deriveDynamicEnglishTrigger(
+  article: ArticleItem,
+  packFallback: string,
+  specId: PlatformCoverSpec['id']
+): string {
+  const corpus = buildArticleCorpus(article);
+  const isAdsEatingProfit =
+    /реклам|баннер|таргет/i.test(corpus) && /мастер|прибыл|доход|заказ|посредн|комисс/i.test(corpus);
+
+  if (isAdsEatingProfit) {
+    const adTriggers: Record<Exclude<PlatformCoverSpec['id'], 'blogger'>, string> = {
+      devto: 'ADS EAT YOUR PROFIT',
+      telegraph: 'WHO GETS YOUR MARGIN?',
+      discord: 'AD FEES HURT!',
+      bluesky: 'WORK ON REPUTATION',
+      facebook: 'STOP PAYING FOR ADS',
+      mastodon: 'DIRECT TRUST',
+      tumblr: 'ADS DRAIN PROFIT',
+    };
+    if (specId !== 'blogger') return adTriggers[specId];
+  }
+
+  const enCandidate = (article.headlineEn || '').trim();
+  if (enCandidate && !hasCyrillic(enCandidate)) {
+    const words = enCandidate.split(/\s+/).filter(Boolean).slice(0, 4).join(' ');
+    if (words.length >= 4 && words.length <= 30) {
+      return words.toUpperCase();
+    }
+  }
+  return packFallback.toUpperCase();
+}
+
+function selectVisualPack(article: ArticleItem): ThemeVisualPack {
+  const corpus = buildArticleCorpus(article);
 
   const matched = THEME_PACKS.find((p) => p.pattern.test(corpus));
   if (matched) return matched;
@@ -552,7 +705,8 @@ export function generatePlatformCoverPrompt(
   mode: CoverPromptMode
 ): string {
   const pack = selectVisualPack(article);
-  const articleContext = buildArticleContextSummary(article);
+  const ruArticleContext = buildArticleContextSummaryRu(article);
+  const enArticleContext = buildEnglishArticleContextSummary(article, pack);
   const ruTrigger = buildRussianTrigger(article);
   const noTextTail =
     'completely text-free, no text, no letters, no words, no banners, no logos, no watermarks';
@@ -572,79 +726,96 @@ export function generatePlatformCoverPrompt(
     'dramatic theatrical spotlighting with electric high-contrast shadows',
   ][(variantSeed + 1) % 4];
 
+  let prompt: string;
+
   switch (spec.id) {
     case 'blogger': {
-      const base = `Explosive high-contrast YouTube-style cinematic 3D editorial poster, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${articleContext}). Scene: ${pack.bloggerScene}. Camera: ${lensFlavor}, ${lightingFlavor}. Color palette: ${pack.palette}. Ultra-sharp photorealistic detail, rich emotional energy, high click-through visual hook.`;
+      const base = `Explosive high-contrast YouTube-style cinematic 3D editorial poster, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${ruArticleContext}). Scene: ${pack.bloggerScene}. Camera: ${lensFlavor}, ${lightingFlavor}. Color palette: ${pack.palette}. Ultra-sharp photorealistic detail, rich emotional energy, high click-through visual hook.`;
       if (mode === 'text_free') {
         return `${base} Pure visual storytelling framing with generous clean breathing space, ${noTextTail}.`;
       }
-      return `${base} Prominent bold tilted distressed uppercase headline banner painted on a vivid crimson-red and electric-yellow torn brush-stroke plaque on the upper-left, reading EXACTLY in Russian Cyrillic: "${ruTrigger}". Ensure razor-sharp, correctly spelled Cyrillic lettering, no extra text, no English words, no watermarks.`;
+      return `${base} Prominent bold tilted distressed uppercase headline banner painted on a vivid crimson-red and electric-yellow torn brush-stroke plaque on the upper-left. EXACT Russian Cyrillic text: "${ruTrigger}". Ensure razor-sharp, correctly spelled Cyrillic lettering, no extra text, no English words, no watermarks.`;
     }
 
     case 'devto': {
-      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.devto, true);
-      const base = `Stylish high-contrast magazine cover art with cinematic 3D realism, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${articleContext}). Centered hero metaphor object: ${pack.devtoObject}. Shot with ${lensFlavor}, crisp editorial macro texture, ${lightingFlavor}. Palette: ${pack.palette}. Uncluttered dramatic backdrop, sharp visual punch.`;
-      if (mode === 'text_free') {
-        return `${base} Clean centered hero composition, ${noTextTail}.`;
-      }
-      return `${base} Crisp bold uppercase English magazine trigger headline on a sleek black-and-yellow angled tape strip near the top reading EXACTLY in English: "${enHook}". Only English letters, ultra-legible typography, no Cyrillic, no watermarks.`;
+      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.devto, 'devto');
+      const base = `Stylish high-contrast magazine cover art with cinematic 3D realism, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${enArticleContext}). Centered hero metaphor object: ${pack.devtoObject}. Shot with ${lensFlavor}, crisp editorial macro texture, ${lightingFlavor}. Palette: ${pack.palette}. Uncluttered dramatic backdrop, sharp visual punch.`;
+      prompt =
+        mode === 'text_free'
+          ? `${base} Clean centered hero composition, ${noTextTail}.`
+          : `${base} Crisp bold uppercase English magazine trigger headline on a sleek black-and-yellow angled tape strip near the top. EXACT English text on banner: "${enHook}". No Cyrillic letters. Ultra-legible English typography only, no watermarks.`;
+      break;
     }
 
     case 'telegraph': {
-      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.telegraph, true);
-      const base = `Expressive cinematic storytelling photograph with punchy 3D polish, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${articleContext}). Living human scene: ${pack.telegraphScene}. Camera: ${lensFlavor}, genuine raw human expression, ${lightingFlavor}. Palette: ${pack.palette}. Film-grade sharpness and emotional tension.`;
-      if (mode === 'text_free') {
-        return `${base} Natural widescreen storytelling composition, ${noTextTail}.`;
-      }
-      return `${base} Intriguing uppercase English question-hook framed on a torn high-contrast yellow-and-black paint banner across the lower-left reading EXACTLY in English: "${enHook}". Crisp legible English lettering only, no Cyrillic, no watermarks.`;
+      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.telegraph, 'telegraph');
+      const base = `Expressive cinematic storytelling photograph with punchy 3D polish, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${enArticleContext}). Living human scene: ${pack.telegraphScene}. Camera: ${lensFlavor}, genuine raw human expression, ${lightingFlavor}. Palette: ${pack.palette}. Film-grade sharpness and emotional tension.`;
+      prompt =
+        mode === 'text_free'
+          ? `${base} Natural widescreen storytelling composition, ${noTextTail}.`
+          : `${base} Intriguing uppercase English question-hook framed on a torn high-contrast yellow-and-black paint banner across the lower-left. EXACT English text on banner: "${enHook}". No Cyrillic letters. Crisp legible English lettering only, no watermarks.`;
+      break;
     }
 
     case 'discord': {
-      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.discord, true);
-      const base = `Dynamic high-energy YouTube thumbnail style 3D artwork, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${articleContext}). Foreground extreme emotion shot: ${pack.discordEmotion}. Shot with ${lensFlavor}, dramatic diagonal motion, ${lightingFlavor}. Palette: ${pack.palette}. Maximum CTR shock-and-curiosity punch.`;
-      if (mode === 'text_free') {
-        return `${base} Explosive emotional framing with open negative space, ${noTextTail}.`;
-      }
-      return `${base} Giant punchy slanted uppercase English trigger text over a vivid blazing red-and-yellow brush slash on the side reading EXACTLY in English: "${enHook}". Ultra-bold high-contrast English lettering only, no Cyrillic, no watermarks.`;
+      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.discord, 'discord');
+      const base = `Dynamic high-energy YouTube thumbnail style 3D artwork, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${enArticleContext}). Foreground extreme emotion shot: ${pack.discordEmotion}. Shot with ${lensFlavor}, dramatic diagonal motion, ${lightingFlavor}. Palette: ${pack.palette}. Maximum CTR shock-and-curiosity punch.`;
+      prompt =
+        mode === 'text_free'
+          ? `${base} Explosive emotional framing with open negative space, ${noTextTail}.`
+          : `${base} Giant punchy slanted uppercase English trigger text over a vivid blazing red-and-yellow brush slash on the side. EXACT English text on banner: "${enHook}". No Cyrillic letters. Ultra-bold high-contrast English lettering only, no watermarks.`;
+      break;
     }
 
     case 'bluesky': {
-      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.bluesky, true);
-      const base = `Bold minimalist high-impact editorial poster graphic with tactile 3D paper-and-light depth, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${articleContext}). Visual idea (only 1–2 dominant focal elements): ${pack.blueskyGraphic}. ${lightingFlavor}. Palette: ${pack.palette}. Unmistakable graphic punch even at tiny mobile preview size.`;
-      if (mode === 'text_free') {
-        return `${base} Pure iconic poster composition, ${noTextTail}.`;
-      }
-      return `${base} Short ultra-clean bold uppercase English slogan anchored boldly in the open space on a sharp black-or-yellow accent bar reading EXACTLY in English: "${enHook}". Only English letters, razor-sharp kerning, no Cyrillic, no watermarks.`;
+      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.bluesky, 'bluesky');
+      const base = `Bold minimalist high-impact editorial poster graphic with tactile 3D paper-and-light depth, exact aspect ratio 16:9 (1280x720 pixels). Theme from article (${enArticleContext}). Visual idea (only 1-2 dominant focal elements): ${pack.blueskyGraphic}. ${lightingFlavor}. Palette: ${pack.palette}. Unmistakable graphic punch even at tiny mobile preview size.`;
+      prompt =
+        mode === 'text_free'
+          ? `${base} Pure iconic poster composition, ${noTextTail}.`
+          : `${base} Short ultra-clean bold uppercase English slogan anchored boldly in the open space on a sharp black-or-yellow accent bar. EXACT English text on banner: "${enHook}". No Cyrillic letters. Razor-sharp English kerning only, no watermarks.`;
+      break;
     }
 
     case 'facebook': {
-      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.facebook, true);
-      const base = `High-CTR square social poster in vivid photorealistic 3D editorial style, exact aspect ratio 1:1 (1080x1080 pixels). Theme from article (${articleContext}). Sharp problem-vs-solution life contrast: ${pack.facebookContrast}. Camera: ${lensFlavor}, ${lightingFlavor}. Palette: ${pack.palette}. Immediate scroll-stopping clarity on mobile feeds.`;
-      if (mode === 'text_free') {
-        return `${base} Balanced 1:1 square visual contrast scene, ${noTextTail}.`;
-      }
-      return `${base} Large bold uppercase English trigger headline slapped across a bright yellow-and-crimson brush banner spanning the upper band reading EXACTLY in English: "${enHook}". Crisp legible English letters only, no Cyrillic, no watermarks.`;
+      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.facebook, 'facebook');
+      const base = `High-CTR square social poster in vivid photorealistic 3D editorial style, exact aspect ratio 1:1 (1080x1080 pixels). Theme from article (${enArticleContext}). Sharp problem-vs-solution life contrast: ${pack.facebookContrast}. Camera: ${lensFlavor}, ${lightingFlavor}. Palette: ${pack.palette}. Immediate scroll-stopping clarity on mobile feeds.`;
+      prompt =
+        mode === 'text_free'
+          ? `${base} Balanced 1:1 square visual contrast scene, ${noTextTail}.`
+          : `${base} Large bold uppercase English trigger headline slapped across a bright yellow-and-crimson brush banner spanning the upper band. EXACT English text on banner: "${enHook}". No Cyrillic letters. Crisp legible English lettering only, no watermarks.`;
+      break;
     }
 
     case 'mastodon': {
-      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.mastodon, true);
-      const base = `Clean square art poster crafted as a tactile isometric overhead 3D diorama, exact aspect ratio 1:1 (1080x1080 pixels). Theme from article (${articleContext}). Top-down miniature scene: ${pack.mastodonDiorama}. Crisp soft-edged daylight mixed with punchy warm rim highlights, exquisite physical miniature textures (wood, paper, matte plastic, glass). Palette: ${pack.palette}.`;
-      if (mode === 'text_free') {
-        return `${base} Uncluttered square overhead diorama framing, ${noTextTail}.`;
-      }
-      return `${base} Concise clean bold uppercase English title set neatly on a sharp matte-black and warm-yellow strip along the bottom edge reading EXACTLY in English: "${enHook}". Crisp English lettering only, no Cyrillic, no watermarks.`;
+      const enHook = deriveDynamicEnglishTrigger(article, pack.enTriggers.mastodon, 'mastodon');
+      const base = `Clean square art poster crafted as a tactile isometric overhead 3D diorama, exact aspect ratio 1:1 (1080x1080 pixels). Theme from article (${enArticleContext}). Top-down miniature scene: ${pack.mastodonDiorama}. Crisp soft-edged daylight mixed with punchy warm rim highlights, exquisite physical miniature textures (wood, paper, matte plastic, glass). Palette: ${pack.palette}.`;
+      prompt =
+        mode === 'text_free'
+          ? `${base} Uncluttered square overhead diorama framing, ${noTextTail}.`
+          : `${base} Concise clean bold uppercase English title set neatly on a sharp matte-black and warm-yellow strip along the bottom edge. EXACT English text on banner: "${enHook}". No Cyrillic letters. Crisp English lettering only, no watermarks.`;
+      break;
     }
 
     case 'tumblr': {
-      const enTop = deriveDynamicEnglishTrigger(article, pack.enTriggers.tumblrTop, true);
-      const enBottom = deriveDynamicEnglishTrigger(article, pack.enTriggers.tumblrBottom, true);
-      const base = `Tall vertical magazine cover poster in bold cinematic Reels/Shorts aesthetic, exact aspect ratio 4:5 (1080x1350 pixels). Theme from article (${articleContext}). Vertical heroic scene: ${pack.tumblrVertical}. Shot with ${lensFlavor}, soaring top-to-bottom composition, ${lightingFlavor}. Palette: ${pack.palette}. Unforgettable editorial energy.`;
-      if (mode === 'text_free') {
-        return `${base} Dramatic vertical 4:5 editorial poster framing, ${noTextTail}.`;
-      }
-      return `${base} Bold stacked uppercase English cover typography on vibrant red and yellow torn brush plaques: top headline reading EXACTLY "${enTop}" and bottom punchline reading EXACTLY "${enBottom}". Only crisp English lettering, high contrast, no Cyrillic, no watermarks.`;
+      const corpus = buildArticleCorpus(article);
+      const isAdsEatingProfit =
+        /реклам|баннер|таргет/i.test(corpus) &&
+        /мастер|прибыл|доход|заказ|посредн|комисс/i.test(corpus);
+      const enTop = isAdsEatingProfit ? 'ADS EAT PROFIT.' : pack.enTriggers.tumblrTop.toUpperCase();
+      const enBottom = isAdsEatingProfit
+        ? 'REAL WORK WINS'
+        : deriveDynamicEnglishTrigger(article, pack.enTriggers.tumblrBottom, 'tumblr');
+      const base = `Tall vertical magazine cover poster in bold cinematic Reels/Shorts aesthetic, exact aspect ratio 4:5 (1080x1350 pixels). Theme from article (${enArticleContext}). Vertical heroic scene: ${pack.tumblrVertical}. Shot with ${lensFlavor}, soaring top-to-bottom composition, ${lightingFlavor}. Palette: ${pack.palette}. Unforgettable editorial energy.`;
+      prompt =
+        mode === 'text_free'
+          ? `${base} Dramatic vertical 4:5 editorial poster framing, ${noTextTail}.`
+          : `${base} Bold stacked uppercase English cover typography on vibrant red and yellow torn brush plaques. EXACT English text on banner: top line "${enTop}", bottom line "${enBottom}". No Cyrillic letters. High-contrast crisp English lettering only, no watermarks.`;
+      break;
     }
   }
+
+  return stripCyrillicFallback(prompt);
 }
 
 export function buildAllPlatformCoverPrompts(
@@ -654,13 +825,17 @@ export function buildAllPlatformCoverPrompts(
   return PLATFORM_COVER_SPECS.map((spec) => {
     const overrideKey = `${spec.id}::${mode}`;
     const savedOverride = article.platformCoverPrompts?.[overrideKey];
+    const isStaleCyrillicOverride =
+      spec.lang === 'EN' && Boolean(savedOverride && hasCyrillic(savedOverride));
+    const useOverride = Boolean(
+      savedOverride && savedOverride.trim().length > 0 && !isStaleCyrillicOverride
+    );
     return {
       ...spec,
-      prompt:
-        savedOverride && savedOverride.trim().length > 0
-          ? savedOverride
-          : generatePlatformCoverPrompt(article, spec, mode),
-      isOverridden: Boolean(savedOverride && savedOverride.trim().length > 0),
+      prompt: useOverride
+        ? savedOverride!.trim()
+        : generatePlatformCoverPrompt(article, spec, mode),
+      isOverridden: useOverride,
     };
   });
 }
