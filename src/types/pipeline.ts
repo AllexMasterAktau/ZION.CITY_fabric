@@ -93,7 +93,12 @@ export interface ArticleItem {
   masterArticleRu: string;
   hasGeneratedText?: boolean;
   coverUrl?: string;
+  rubric?: string;
+  category?: string;
+  hook?: string;
+  headlineEn?: string;
   prompts: CoverPrompts;
+  platformCoverPrompts?: Record<string, string>;
   images: UploadedCoverImage[];
   adaptations: Record<string, PlatformAdaptation>;
   seoGeo?: SeoGeoData;

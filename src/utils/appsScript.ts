@@ -374,6 +374,17 @@ export function normalizeSheetArticles(
       existing?.headline ||
       topic;
 
+    const rubric =
+      pickString(row, ['rubric', 'рубрика', 'Рубрика']) || existing?.rubric;
+    const category =
+      pickString(row, ['category', 'категория', 'Категория', 'module', 'модуль']) ||
+      existing?.category;
+    const hook =
+      pickString(row, ['hook', 'хук', 'Хук', 'teaser', 'тизер']) || existing?.hook;
+    const headlineEn =
+      pickString(row, ['headlineEn', 'headline_en', 'titleEn', 'title_en', 'enTitle']) ||
+      existing?.headlineEn;
+
     const coverText = (
       pickString(row, ['coverText', 'cover_text', 'хук', 'Текст обложки']) ||
       existing?.coverText ||
@@ -541,7 +552,12 @@ export function normalizeSheetArticles(
       masterArticleRu,
       hasGeneratedText,
       coverUrl: remoteCoverUrl || existing?.coverUrl,
+      rubric,
+      category,
+      hook,
+      headlineEn,
       prompts,
+      platformCoverPrompts: existing?.platformCoverPrompts,
       images,
       adaptations: existing?.adaptations || {},
       seoGeo,
