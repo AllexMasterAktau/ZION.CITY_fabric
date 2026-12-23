@@ -244,7 +244,7 @@ export function CoverUploaderPanel({
           <div
             className={
               variant === 'dashboard'
-                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5'
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5'
                 : 'grid grid-cols-1 sm:grid-cols-2 gap-3'
             }
           >
@@ -260,7 +260,7 @@ export function CoverUploaderPanel({
               return (
                 <div
                   key={img.id}
-                  className={`rounded-[10px] border overflow-hidden bg-[#FFFFFF] flex flex-col justify-between ${
+                  className={`rounded-[10px] border overflow-hidden bg-[#FFFFFF] flex flex-col justify-between min-w-0 ${
                     imageError
                       ? 'border-[#B42318]/60'
                       : img.isPrimary
@@ -268,34 +268,43 @@ export function CoverUploaderPanel({
                         : 'border-[#E2DDD4]'
                   }`}
                 >
-                  <div>
-                    <div className="relative aspect-video bg-[#141619] overflow-hidden">
+                  <div className="min-w-0">
+                    <div
+                      className={`relative bg-[#141619] overflow-hidden ${
+                        variant === 'dashboard' ? 'h-32' : 'aspect-video'
+                      }`}
+                    >
                       <img
                         src={img.dataUrl}
                         alt={img.name}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-ui-2xs font-mono tabular-nums bg-[#141619]/80 text-[#FFFFFF]">
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums bg-[#141619]/80 text-[#FFFFFF]">
                         #{idx + 1}
                       </span>
-                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-ui-2xs font-mono font-semibold tabular-nums bg-[#141619]/85 border border-[#C89B3C]/60 text-[#C89B3C]">
+                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold tabular-nums bg-[#141619]/85 border border-[#C89B3C]/60 text-[#C89B3C]">
                         {aspectRatio}
                       </span>
                     </div>
 
-                    <div className="p-2.5 space-y-2">
-                      {img.isPrimary && (
-                        <div className="inline-flex items-center gap-1 text-ui-2xs font-semibold text-[#9A6F1D]">
-                          <span>★ Главная обложка</span>
-                        </div>
-                      )}
-                      <p className="text-xs font-medium text-[#16181A] truncate" title={img.name}>
-                        {img.name}
-                      </p>
+                    <div className="p-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-1.5 min-w-0">
+                        <p
+                          className="text-[11px] font-medium text-[#16181A] truncate min-w-0"
+                          title={img.name}
+                        >
+                          {img.name}
+                        </p>
+                        {img.isPrimary && (
+                          <span className="text-[10px] font-semibold text-[#9A6F1D] whitespace-nowrap shrink-0">
+                            ★ Главная
+                          </span>
+                        )}
+                      </div>
 
-                      {/* Ratio badge/select + text toggle */}
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      {/* Ratio select + text toggle */}
+                      <div className="flex flex-wrap items-center justify-between gap-1">
                         <label className="sr-only" htmlFor={`cover-ratio-${img.id}`}>
                           Формат обложки {img.name}
                         </label>
@@ -308,7 +317,7 @@ export function CoverUploaderPanel({
                             })
                           }
                           title="Формат обложки (определён автоматически по пропорциям)"
-                          className="px-2 py-1 text-[11px] font-mono font-semibold tabular-nums bg-[#F6F4EF] border border-[#D5CFC5] rounded-md text-[#16181A] focus:outline-none focus:border-[#181A1D]"
+                          className="px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums bg-[#F6F4EF] border border-[#D5CFC5] rounded text-[#16181A] focus:outline-none focus:border-[#181A1D]"
                         >
                           {COVER_ASPECT_RATIOS.map((ratioOpt) => (
                             <option key={ratioOpt} value={ratioOpt}>
@@ -320,14 +329,14 @@ export function CoverUploaderPanel({
                         <div
                           role="group"
                           aria-label="Вариант текста на обложке"
-                          className="inline-flex items-center rounded-md border border-[#D5CFC5] bg-[#F6F4EF] p-0.5"
+                          className="inline-flex items-center rounded border border-[#D5CFC5] bg-[#F6F4EF] p-0.5"
                         >
                           <button
                             type="button"
                             onClick={() =>
                               onUpdateImageMeta?.(article.id, img.id, { hasText: true })
                             }
-                            className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                            className={`px-1.5 py-0.5 text-[10px] font-medium rounded-sm transition-colors whitespace-nowrap ${
                               hasText
                                 ? 'bg-[#181A1D] text-[#FFFFFF]'
                                 : 'text-[#52575C] hover:text-[#16181A]'
@@ -340,7 +349,7 @@ export function CoverUploaderPanel({
                             onClick={() =>
                               onUpdateImageMeta?.(article.id, img.id, { hasText: false })
                             }
-                            className={`px-2 py-0.5 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                            className={`px-1.5 py-0.5 text-[10px] font-medium rounded-sm transition-colors whitespace-nowrap ${
                               !hasText
                                 ? 'bg-[#181A1D] text-[#FFFFFF]'
                                 : 'text-[#52575C] hover:text-[#16181A]'
@@ -352,10 +361,10 @@ export function CoverUploaderPanel({
                       </div>
 
                       {/* Target platform select */}
-                      <div className="space-y-1">
+                      <div className="space-y-0.5">
                         <label
                           htmlFor={`cover-channel-${img.id}`}
-                          className="block text-[11px] font-medium text-[#52575C]"
+                          className="block text-[10px] font-medium text-[#52575C]"
                         >
                           Площадка
                         </label>
@@ -367,7 +376,7 @@ export function CoverUploaderPanel({
                               targetChannel: e.target.value as CoverTargetChannel,
                             })
                           }
-                          className="w-full px-2 py-1.5 text-[11px] font-medium bg-[#FCFBFA] border border-[#D5CFC5] rounded-md text-[#16181A] focus:outline-none focus:border-[#181A1D]"
+                          className="w-full px-1.5 py-1 text-[11px] font-medium bg-[#FCFBFA] border border-[#D5CFC5] rounded text-[#16181A] focus:outline-none focus:border-[#181A1D]"
                         >
                           {COVER_TARGET_CHANNEL_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -378,63 +387,63 @@ export function CoverUploaderPanel({
                       </div>
 
                       {/* Platform routing hint */}
-                      <p className="text-[11px] leading-snug text-[#52575C] bg-[#FCFBFA] border border-[#E5E2DC] rounded-md px-2 py-1">
+                      <p className="text-[10px] leading-tight text-[#52575C] bg-[#FCFBFA] border border-[#E5E2DC] rounded px-1.5 py-1 truncate" title={platformHint}>
                         {platformHint}
                       </p>
 
                       {isUploadingThis ? (
-                        <div className="space-y-1.5 pt-0.5">
-                          <div className="w-full h-1.5 rounded-full bg-[#E5E2DC] overflow-hidden">
+                        <div className="space-y-1 pt-0.5">
+                          <div className="w-full h-1 rounded-full bg-[#E5E2DC] overflow-hidden">
                             <div className="h-full w-2/3 rounded-full bg-[#C89B3C] animate-pulse" />
                           </div>
-                          <div className="inline-flex items-center gap-1.5 text-ui-2xs font-semibold text-[#9A6F1D]">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+                          <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#9A6F1D]">
+                            <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
                             <span>Загружается на Google Диск...</span>
                           </div>
                         </div>
                       ) : imageError ? (
                         <div className="space-y-1 pt-0.5">
-                          <div className="w-full h-1.5 rounded-full bg-[#B42318]" />
+                          <div className="w-full h-1 rounded-full bg-[#B42318]" />
                           <div
-                            className="text-ui-2xs font-semibold text-[#B42318] leading-snug break-words"
+                            className="text-[10px] font-semibold text-[#B42318] leading-snug break-words"
                             title={imageError}
                           >
                             Ошибка: {imageError}
                           </div>
                         </div>
                       ) : isOnDrive ? (
-                        <div className="space-y-1.5 pt-0.5">
-                          <div className="w-full h-1.5 rounded-full bg-[#047857]" />
+                        <div className="space-y-1 pt-0.5">
+                          <div className="w-full h-1 rounded-full bg-[#047857]" />
                           <a
                             href={img.driveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full inline-flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[#047857]/12 text-[#047857] border border-[#047857]/35 hover:bg-[#047857]/18 transition-colors"
+                            className="w-full inline-flex items-center justify-between gap-1 px-2 py-1 rounded text-[10px] font-semibold bg-[#047857]/12 text-[#047857] border border-[#047857]/35 hover:bg-[#047857]/18 transition-colors"
                           >
-                            <span className="leading-tight">✓ 100% — Сохранено на Google Диск</span>
-                            <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span className="leading-tight truncate">✓ 100% — Сохранено на Google Диск</span>
+                            <ExternalLink className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                           </a>
                         </div>
                       ) : (
-                        <span className="inline-flex items-center text-ui-2xs text-[#52575C]">
+                        <span className="inline-flex items-center text-[10px] text-[#52575C]">
                           {hasWebAppUrl ? 'Ожидает отправки' : 'Не отправлено (нет /exec)'}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="px-2.5 pb-2.5 pt-2 border-t border-[#E5E2DC] flex items-center justify-between gap-1.5">
+                  <div className="px-2 pb-2 pt-1.5 border-t border-[#E5E2DC] flex items-center justify-between gap-1">
                     <button
                       type="button"
                       disabled={isUploadingThis}
                       onClick={() => void onSetPrimaryImage(article.id, img.id)}
-                      className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1 text-ui-2xs font-medium rounded-md border transition-colors whitespace-nowrap disabled:opacity-50 ${
+                      className={`flex-1 inline-flex items-center justify-center gap-1 px-1.5 py-1 text-[10px] font-medium rounded border transition-colors whitespace-nowrap disabled:opacity-50 ${
                         img.isPrimary
                           ? 'bg-[#181A1D] text-[#C89B3C] border-[#181A1D]'
                           : 'bg-[#FFFFFF] text-[#16181A] border-[#D5CFC5] hover:bg-[#F6F4EF]'
                       }`}
                     >
-                      <Star className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <Star className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                       <span>★ Главная</span>
                     </button>
 
@@ -442,7 +451,7 @@ export function CoverUploaderPanel({
                       type="button"
                       onClick={() => onRemoveImage(article.id, img.id)}
                       title="Удалить из карточки"
-                      className="inline-flex items-center justify-center gap-1 px-2 py-1 text-ui-2xs font-medium text-[#B42318] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#B42318]/10 rounded-md transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-1 px-1.5 py-1 text-[10px] font-medium text-[#B42318] bg-[#FFFFFF] border border-[#D5CFC5] hover:bg-[#B42318]/10 rounded transition-colors whitespace-nowrap shrink-0"
                     >
                       <span>✕ Удалить</span>
                     </button>
