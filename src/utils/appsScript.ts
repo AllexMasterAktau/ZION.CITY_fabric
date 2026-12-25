@@ -415,10 +415,23 @@ export function normalizeSheetArticles(
     const masterArticleRu =
       rawMasterArticle || existing?.masterArticleRu || `${topic}\n\n${thesis}`;
 
-    const rawPrompts =
-      row.prompts && typeof row.prompts === 'object'
-        ? (row.prompts as Record<string, unknown>)
-        : {};
+    let rawPrompts: Record<string, unknown> = {};
+    let rawPromptsText = '';
+    if (row.prompts && typeof row.prompts === 'object') {
+      rawPrompts = row.prompts as Record<string, unknown>;
+    } else if (typeof row.prompts === 'string' && row.prompts.trim()) {
+      const trimmedPrompts = row.prompts.trim();
+      try {
+        const parsedPrompts = JSON.parse(trimmedPrompts);
+        if (parsedPrompts && typeof parsedPrompts === 'object') {
+          rawPrompts = parsedPrompts as Record<string, unknown>;
+        } else {
+          rawPromptsText = trimmedPrompts;
+        }
+      } catch {
+        rawPromptsText = trimmedPrompts;
+      }
+    }
     const fallbackPrompts =
       existing?.prompts ||
       buildDeterministicCoverPrompts({
@@ -433,6 +446,7 @@ export function normalizeSheetArticles(
       prompt_16_9:
         pickString(row, ['prompt_16_9', 'prompt16_9']) ||
         pickString(rawPrompts, ['prompt_16_9', 'prompt16_9']) ||
+        rawPromptsText ||
         fallbackPrompts.prompt_16_9,
       prompt_1_1:
         pickString(row, ['prompt_1_1', 'prompt1_1']) ||

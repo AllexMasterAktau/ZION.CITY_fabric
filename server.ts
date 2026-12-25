@@ -64,19 +64,16 @@ async function startServer() {
         authorPrompt ? `Инструкция агента-автора: ${authorPrompt}` : "",
         editorPrompt ? `Инструкция арт-директора: ${editorPrompt}` : "",
         "ЖЕСТКИЕ ПРАВИЛА ДЛЯ ПРОМПТОВ ОБЛОЖЕК (EN):",
-        "- Все промпты строго на английском языке, фирменный стиль: кинематографичный футуристичный постер-инфографика ZION.CITY (Split Contrast: проблема vs будущее), photorealistic 3D digital art.",
-        "- Палитра: глубокий сапфирово-синий (#061838–#0B3B8C), сияющий электрический циан (#00D4FF–#3CF2FF), тёплое закатное золото (#FFC83D); для стороны «проблемы» — тёмный грозовой серо-графитовый с редкими красными неоновыми тревожными акцентами.",
-        "- Композиция «До / После»: слева — тёмная напряжённая сцена боли/проблемы из темы статьи (перегруженный человек, трещины, шум, красный предупреждающий свет); справа/в центре — светлый солнечный футуристичный мегаполис у воды среди зелени, уверенные люди, устремлённые к горизонту, и сияющая голографическая голубая сфера / глобус с линиями связей.",
-        "- Фирменные акценты: полупрозрачные тёмно-синие стеклянные карточки (glassmorphism) с круглыми белыми линейными иконками в неоновых циановых/золотых кольцах (shield, people, globe, padlock, growth chart), volumetric sunbeams, golden rim light, cinematic lens flare.",
-        "- 4 формата: prompt_16_9 (1920x1080), prompt_1_1 (1080x1080), prompt_4_5 (1080x1350), prompt_youtube_16_9 (ultra-expressive high-contrast YouTube thumbnail с эмоциональной реакцией, ярким yellow/red brush banner hook, neon cyan screens и glowing directional arrows).",
+        "- Все промпты строго на английском языке, ориентированные на живые, яркие, контрастные редакционные постеры строго по смыслу конкретной статьи (разные места действия, разные люди/предметы, разные ракурсы).",
+        "- Запрещено использовать заезженные штампы: Split Contrast, glowing blue globe, Bayterek, cracked smartphone, glassmorphism, shield, lock, padlock, handshake, carpenter, craftsman, electrician, blueprints, rating star, trash bin, diorama, wrench, invoice, middleman.",
+        "- 4 формата: prompt_16_9 (1280x720), prompt_1_1 (1080x1080), prompt_4_5 (1080x1350), prompt_youtube_16_9 (динамичный CTR-кадр 1280x720 с крупной эмоцией и ярким текстовым баннером).",
         "- Для prompt_text_free_16_9 обязательно добавляй в конец: no text, no letters, no watermarks, clean visual composition.",
-        "- ЗАПРЕЩЕНО: boring minimalism, pale pastel colors, blank white background, flat vector drawings.",
       ]
         .filter(Boolean)
         .join("\n");
 
       const prompt = `Подготовь выпуск ZION.CITY по теме: "${topic}".
-Ключевая боль / тезис: "${thesis || "Как защитить приватность и не зависеть от посредников"}".
+Ключевая боль / тезис: "${thesis || "Как защитить приватность и время"}".
 Целевая ссылка: "${targetUrl || "https://zioncity.app"}".
 Верни строго JSON по схеме.`;
 
@@ -101,7 +98,7 @@ async function startServer() {
               },
               shield_text: {
                 type: "string",
-                description: "Короткое решение на щит-бейдж (2-4 слова ЗАГЛАВНЫМИ).",
+                description: "Короткое решение на бейдж (2-4 слова ЗАГЛАВНЫМИ).",
               },
               shield_icon: {
                 type: "string",
@@ -113,19 +110,19 @@ async function startServer() {
               },
               prompt_16_9: {
                 type: "string",
-                description: "Wide 16:9 cinematic Split Contrast poster (1920x1080) на английском.",
+                description: "Уникальный яркий постер 16:9 (1280x720) на английском по сюжету статьи.",
               },
               prompt_1_1: {
                 type: "string",
-                description: "Balanced square 1:1 Split Contrast composition (1080x1080) на английском.",
+                description: "Уникальная квадратная композиция 1:1 (1080x1080) на английском по сюжету статьи.",
               },
               prompt_4_5: {
                 type: "string",
-                description: "Vertical 4:5 Split Contrast poster composition (1080x1350) на английском.",
+                description: "Уникальный вертикальный постер 4:5 (1080x1350) на английском по сюжету статьи.",
               },
               prompt_youtube_16_9: {
                 type: "string",
-                description: "Ultra-expressive high-contrast YouTube CTR thumbnail (1920x1080) с yellow/red brush banner hook, neon cyan screens и glowing directional arrows.",
+                description: "Динамичный CTR-кадр 16:9 (1280x720) на английском с ярким акцентом и эмоцией.",
               },
               prompt_text_free_16_9: {
                 type: "string",
@@ -237,6 +234,148 @@ ${platformLines}`;
 
       const parsed = JSON.parse(rawText);
       res.json(parsed);
+    } catch (err) {
+      const { status, message } = getErrorStatusAndMessage(err);
+      res.status(status).json({ error: message });
+    }
+  });
+
+  // Generate 8 completely distinct article-specific cover prompts (1 RU + 7 pure EN)
+  app.post("/api/generate-cover-prompts", async (req, res) => {
+    try {
+      const { articleId, title, category, hook, masterText, sheetPrompts } = req.body ?? {};
+      if (!articleId || (!title && !masterText)) {
+        res.status(400).json({ error: "Передайте ID, заголовок и текст статьи." });
+        return;
+      }
+
+      const ai = getGeminiClient();
+
+      const systemInstruction = [
+        "Ты — креативный арт-директор с мировым вкусом для медиапроекта ZION.CITY.",
+        "Твоя задача: прочитать статью ниже и придумать 8 совершенно разных, ярких, кликбейтных визуальных сцен СТРОГО ПО ЕЁ СМЫСЛУ (разные места действия, разные главные предметы или персонажи, разные ракурсы, освещение и композиции для каждой из 8 площадок).",
+        "ЖЕСТКИЕ ЗАПРЕТЫ (НИКОГДА не используй эти слова и образы ни в одном промпте):",
+        "carpenter, craftsman, electrician, blueprints, rating star, trash bin, handshake, diorama, wrench, invoice, middleman, Split Contrast, glowing blue globe, Bayterek, cracked smartphone, shield, lock, padlock, glassmorphism, minimalist, pastel, muted, serene, calm, subtle.",
+        "Запрещено повторять одну сцену, один главный предмет или одну композицию дважды в рамках этих 8 карточек.",
+        "СТРОГИЕ ПРАВИЛА ДЛЯ КАЖДОЙ ИЗ 8 КАРТОЧЕК:",
+        '1. id: "blogger" (Google Blogger · RU · 16:9 · 1280x720) — яркий кликбейтный постер с описанием сцены на английском и ОБЯЗАТЕЛЬНОЙ финальной строкой: EXACT Russian Cyrillic text on banner: "<2-4 слова ЗАГЛАВНЫМИ КИРИЛЛИЦЕЙ по смыслу статьи>".',
+        '2. id: "devto" (Dev.to · EN · 16:9 · 1280x720) — 100% ТОЛЬКО АНГЛИЙСКИЙ, НИ ОДНОЙ русской буквы! Уникальный редакционный кадр и финальная строка: EXACT English text on banner: "<2-4 words UPPERCASE English trigger>". No Cyrillic letters.',
+        '3. id: "telegraph" (Telegraph · EN · 16:9 · 1280x720) — 100% ТОЛЬКО АНГЛИЙСКИЙ, НИ ОДНОЙ русской буквы! Живая кинематографичная история и финальная строка: EXACT English text on banner: "<2-4 words UPPERCASE English trigger>". No Cyrillic letters.',
+        '4. id: "discord" (Discord · EN · 16:9 · 1280x720) — 100% ТОЛЬКО АНГЛИЙСКИЙ, НИ ОДНОЙ русской буквы! Эмоциональный крупный план с высоким CTR и финальная строка: EXACT English text on banner: "<2-4 words UPPERCASE English trigger>". No Cyrillic letters.',
+        '5. id: "bluesky" (Bluesky · EN · 16:9 · 1280x720) — 100% ТОЛЬКО АНГЛИЙСКИЙ, НИ ОДНОЙ русской буквы! Смелый плакатный визуальный образ и финальная строка: EXACT English text on banner: "<2-4 words UPPERCASE English trigger>". No Cyrillic letters.',
+        '6. id: "facebook" (Facebook · EN · 1:1 · 1080x1080) — 100% ТОЛЬКО АНГЛИЙСКИЙ, НИ ОДНОЙ русской буквы! Квадратный контрастный сюжет и финальная строка: EXACT English text on banner: "<2-4 words UPPERCASE English trigger>". No Cyrillic letters.',
+        '7. id: "mastodon" (Mastodon · EN · 1:1 · 1080x1080) — 100% ТОЛЬКО АНГЛИЙСКИЙ, НИ ОДНОЙ русской буквы! Необычный квадратный арт-кадр (вид сверху / макро / сюрреалистичная метафора из статьи) и финальная строка: EXACT English text on banner: "<2-4 words UPPERCASE English trigger>". No Cyrillic letters.',
+        '8. id: "tumblr" (Tumblr · EN · 4:5 · 1080x1350) — 100% ТОЛЬКО АНГЛИЙСКИЙ, НИ ОДНОЙ русской буквы! Вертикальный журнальный постер и финальная строка: EXACT English text on banner: "<2-4 words UPPERCASE English trigger>". No Cyrillic letters.',
+        "Для поля note верни короткое (5–10 слов) русское описание именно этой сцены, чтобы редактор сразу видел отличие каждой из 8 карточек.",
+      ].join("\n");
+
+      const sheetContext =
+        sheetPrompts && typeof sheetPrompts === "object"
+          ? Object.entries(sheetPrompts)
+              .filter(([, v]) => typeof v === "string" && v.trim().length > 0)
+              .map(([k, v]) => `- ${k}: ${String(v).slice(0, 600)}`)
+              .join("\n")
+          : "";
+
+      const input = [
+        `Выпуск: ${articleId}`,
+        `Заголовок: ${String(title || "").slice(0, 220)}`,
+        `Рубрика/категория: ${String(category || "").slice(0, 120)}`,
+        `Хук/тезис: ${String(hook || "").slice(0, 300)}`,
+        `Полный текст статьи:\n${String(masterText || "").slice(0, 3500)}`,
+        sheetContext ? `\nИсходные наброски из таблицы (колонка K — переработай в 8 разных сцен без повторов и без штампов):\n${sheetContext}` : "",
+        "\nВерни строго JSON с массивом prompts ровно из 8 элементов (blogger, devto, telegraph, discord, bluesky, facebook, mastodon, tumblr).",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const interaction = await ai.interactions.create({
+        model: "gemini-helium",
+        input,
+        system_instruction: systemInstruction,
+        store: false,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              prompts: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      description:
+                        "Один из: blogger, devto, telegraph, discord, bluesky, facebook, mastodon, tumblr",
+                    },
+                    prompt: {
+                      type: "string",
+                      description:
+                        "Готовый уникальный промпт изображения строго по правилам площадки (EXACT Russian Cyrillic text on banner для blogger; 100% английский + EXACT English text on banner + No Cyrillic letters для остальных 7).",
+                    },
+                    note: {
+                      type: "string",
+                      description: "Короткое описание сцены на русском (5–10 слов).",
+                    },
+                  },
+                  required: ["id", "prompt", "note"],
+                },
+              },
+            },
+            required: ["prompts"],
+          },
+        },
+      });
+
+      const rawText = interaction.output_text?.trim();
+      if (!rawText) {
+        res.status(502).json({ error: "Gemini вернул пустой ответ при генерации промптов." });
+        return;
+      }
+
+      const parsed = JSON.parse(rawText) as {
+        prompts?: Array<{ id?: string; prompt?: string; note?: string }>;
+      };
+      if (!Array.isArray(parsed.prompts) || parsed.prompts.length === 0) {
+        res.status(502).json({ error: "Ответ Gemini не содержит массив prompts." });
+        return;
+      }
+
+      const bannedRe =
+        /\b(carpenter|craftsman|craftsmen|electrician|blueprints|rating\s+stars?|trash\s+bin|handshake|diorama|wrench|invoice|middleman|split\s+contrast|glowing\s+blue\s+globe|bayterek|cracked\s+smartphones?|shield\/lock|padlock|glassmorphism)\b/gi;
+
+      const sanitized = parsed.prompts.map((item) => {
+        const id = String(item.id || "").trim().toLowerCase();
+        let promptText = String(item.prompt || "")
+          .replace(bannedRe, "")
+          .replace(/\s{2,}/g, " ")
+          .replace(/\s+([,.;:])/g, "$1")
+          .trim();
+
+        if (id !== "blogger") {
+          // Strip any stray Cyrillic letters from EN cards
+          promptText = promptText
+            .replace(/[а-яёА-ЯЁ]+/g, "")
+            .replace(/[«»„“]/g, '"')
+            .replace(/""\s*/g, "")
+            .replace(/\s{2,}/g, " ")
+            .replace(/\s+([,.;:])/g, "$1")
+            .trim();
+          if (!/no cyrillic letters/i.test(promptText)) {
+            promptText = `${promptText.replace(/\.+$/, "")}. No Cyrillic letters.`;
+          }
+        }
+
+        return {
+          id,
+          prompt: promptText,
+          note: String(item.note || "").trim(),
+        };
+      });
+
+      res.json({ ok: true, articleId, prompts: sanitized });
     } catch (err) {
       const { status, message } = getErrorStatusAndMessage(err);
       res.status(status).json({ error: message });
